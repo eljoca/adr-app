@@ -1,0 +1,21 @@
+{
+  "name": "Arreglos y Precios",
+  "short_name": "Arreglos",
+  "description": "Gestión de arreglos de ropa: órdenes, prendas, precios, empleados y pagos.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#4f46e5",
+  "lang": "es",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjQwIiBmaWxsPSIjNGY0NmU1Ii8+PHBhdGggZD0iTTYwIDUwIEw1MCA2NSBMNjUgNzUgTDY1IDE0NSBRNjUgMTUwIDcwIDE1MCBMMTIyIDE1MCBRMTI3IDE1MCAxMjcgMTQ1IEwxMjcgNzUgTDE0MiA2NSBMMTMyIDUwIEwxMTAgNTUgUTk2IDY1IDgyIDU1IFoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

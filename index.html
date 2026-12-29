@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Arreglos y Precios</title>
+
+<!-- PWA / iOS -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arreglos">
+<meta name="description" content="Gestión de arreglos de ropa: órdenes, prendas, precios, empleados y pagos.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjQwIiBmaWxsPSIjNGY0NmU1Ii8+PHBhdGggZD0iTTYwIDUwIEw1MCA2NSBMNjUgNzUgTDY1IDE0NSBRNjUgMTUwIDcwIDE1MCBMMTIyIDE1MCBRMTI3IDE1MCAxMjcgMTQ1IEwxMjcgNzUgTDE0MiA2NSBMMTMyIDUwIEwxMTAgNTUgUTk2IDY1IDgyIDU1IFoiIGZpbGw9IiNmZmYiLz48L3N2Zz4=">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%234f46e5'/><path d='M60 50 L50 65 L65 75 L65 145 Q65 150 70 150 L122 150 Q127 150 127 145 L127 75 L142 65 L132 50 L110 55 Q96 65 82 55 Z' fill='white'/></svg>">
+
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b;
+    --accent:#4f46e5; --accent-2:#4338ca; --line:#e2e8f0; --danger:#e11d48;
+    --input-bg:#f8fafc; --btn-bg:#fff; --cat-bg:#f8fafc; --prenda-bg:#fff;
+    --wa:#25D366; --pend:#f59e0b; --term:#10b981;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0f172a; --card:#1e293b; --ink:#f8fafc; --muted:#94a3b8;
+      --line:#334155; --input-bg:#0f172a; --btn-bg:#1e293b; --cat-bg:#0f172a;
+      --accent:#818cf8; --accent-2:#6366f1; --danger:#fb7185; --prenda-bg:#1e293b;
+      --pend:#fbbf24; --term:#34d399;
+    }
+    .btn-prenda.sel { background: #312e81; border-color: #6366f1; color: #e0e7ff; }
+    .resumen { background: #020617; }
+    .modal-content, .modal-hist-content { background: #1e293b; border: 1px solid #334155; }
+    .modal-item-container { border-bottom: 1px solid #334155; }
+    .sub-ventana { background: #0f172a; border-top-color: #475569; border-bottom-color: #475569; }
+    .emp-item { background: #0f172a; border-color: #334155; }
+    .emp-name, .emp-pct { background: #1e293b; }
+    .estado-prenda-toggle button.activo[data-est="asignado"] { color: var(--accent); }
+    .estado-prenda-toggle button.activo[data-est="proceso"] { color: var(--pend); }
+    .estado-prenda-toggle button.activo[data-est="terminado"] { color: var(--term); }
+    .estado-pill.asignado { color: var(--accent); }
+    .estado-pill.proceso { color: var(--pend); }
+    .estado-pill.terminado { color: var(--term); }
+    .hist-prenda-estado.asignado { color: var(--accent); }
+    .hist-prenda-estado.proceso { color: var(--pend); }
+    .hist-prenda-estado.terminado { color: var(--term); }
+    .hist-actions button.status-btn.recibido.activo { color: var(--accent); }
+    .hist-actions button.status-btn.proceso.activo { color: var(--pend); }
+    .hist-actions button.status-btn.avisar.activo { color: #38bdf8; }
+    .hist-actions button.status-btn.entregado.activo { color: var(--term); }
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding:16px; padding-bottom:40px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{max-width:640px;margin:0 auto}
+  .card{
+    background:var(--card); border-radius:18px; overflow:hidden;
+    box-shadow:0 1px 2px rgba(15,23,42,.06), 0 10px 30px -18px rgba(15,23,42,.5);
+    margin-bottom: 20px;
+  }
+  input, textarea, button, select{font:inherit;color:inherit}
+
+  .order-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: rgba(99,102,241,0.14); color: var(--accent); white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .orden-code-bar { display: flex; justify-content: flex-start; align-items: center; margin-bottom: 2px; }
+
+  .acciones{
+    display:flex; gap:8px; padding:12px 14px; flex-wrap:wrap;
+    background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .acciones button{
+    flex:1; min-width:68px; padding:11px 6px; cursor:pointer;
+    border:1px solid var(--line); border-radius:10px; background:var(--btn-bg);
+    font-weight:600; font-size:.78rem; transition:.15s;
+  }
+  .acciones button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .acciones button.whatsapp{background:var(--wa);border-color:var(--wa);color:#fff}
+  .acciones button.danger:hover{color:var(--danger); border-color: var(--danger)}
+
+  .head{padding:16px 18px; border-bottom:1px solid var(--line); display: flex; flex-direction: column; gap: 10px;}
+  .head-row { display: flex; gap: 8px; }
+  .head-group { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .head-group label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+  .head input, .head select {
+    width:100%; border:1px solid var(--line); border-radius:8px;
+    background:var(--input-bg); padding:8px 10px; outline:none; font-size: 0.9rem;
+  }
+  .head input:focus, .head select:focus { border-color: var(--accent); background: var(--card); }
+  #titulo { font-size:1.15rem; font-weight:700; border: 0; background: transparent; padding: 0; margin-bottom: 4px; }
+  #titulo::placeholder{color:#cbd5e1; font-weight: 600;}
+
+  .seccion-titulo{
+    padding: 14px 18px 8px; font-size: .75rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+    background: var(--cat-bg); border-bottom: 1px solid var(--line);
+  }
+  .lista-prendas {
+    display: flex; flex-direction: column;
+    padding: 12px 18px; gap: 8px;
+    background: var(--cat-bg); border-bottom: 1px solid var(--line);
+    max-height: 250px; overflow-y: auto;
+  }
+  .btn-prenda {
+    background: var(--prenda-bg); border: 1px solid var(--line); padding: 12px 16px;
+    border-radius: 12px; font-size: 0.95rem; font-weight: 500; text-align: left;
+    cursor: pointer; transition: all 0.15s; display: flex; justify-content: space-between; align-items: center;
+  }
+  .btn-prenda:hover { border-color: var(--accent); }
+  .btn-prenda.sel {
+    border-color: var(--accent);
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .seleccionadas-container {
+    padding: 12px 18px; background: var(--card);
+    border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .prendas-vacio { font-size: 0.85rem; color: var(--muted); font-style: italic; text-align: center; padding: 10px 0;}
+  .prenda-item {
+    display: flex; flex-direction: column;
+    background: var(--input-bg); border-radius: 12px;
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .prenda-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; background: rgba(0,0,0,0.02); border-bottom: 1px dashed var(--line);
+  }
+  .prenda-nombre { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;}
+  .nota-header {
+    font-size: 0.8rem; font-weight: 500; color: var(--accent);
+    font-style: italic; margin-left: 4px; max-width: 150px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .prenda-empleado-row, .prenda-estado-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-bottom: 1px dashed var(--line);
+    background: rgba(0,0,0,0.01);
+  }
+  .prenda-empleado-row .lbl, .prenda-estado-row .lbl {
+    font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.04em; flex-shrink: 0;
+  }
+  .empleado-select {
+    flex: 1; font-size: 0.85rem; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--card); color: var(--ink); outline: none;
+    min-width: 0;
+  }
+  .empleado-select:focus { border-color: var(--accent); }
+
+  .estado-prenda-toggle { display: flex; gap: 4px; flex: 1; }
+  .estado-prenda-toggle button {
+    flex: 1; padding: 5px 4px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--card); font-size: 0.7rem; font-weight: 600;
+    cursor: pointer; color: var(--muted);
+    transition: all 0.15s;
+  }
+  .estado-prenda-toggle button:hover { border-color: var(--accent); }
+  .estado-prenda-toggle button.activo[data-est="asignado"] {
+    background: rgba(99,102,241,0.15); border-color: var(--accent); color: var(--accent);
+  }
+  .estado-prenda-toggle button.activo[data-est="proceso"] {
+    background: rgba(245,158,11,0.18); border-color: var(--pend); color: #b45309;
+  }
+  .estado-prenda-toggle button.activo[data-est="terminado"] {
+    background: rgba(16,185,129,0.18); border-color: var(--term); color: #047857;
+  }
+
+  .estado-pill {
+    display: inline-block; font-size: 0.65rem; font-weight: 700;
+    padding: 1px 6px; border-radius: 999px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  .estado-pill.asignado { background: rgba(99,102,241,0.15); color: var(--accent); }
+  .estado-pill.proceso { background: rgba(245,158,11,0.2); color: #b45309; }
+  .estado-pill.terminado { background: rgba(16,185,129,0.2); color: #047857; }
+
+  .lista-arreglos-prenda { display: flex; flex-direction: column; padding: 6px 14px; }
+  .item-arreglo {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--line);
+  }
+  .item-arreglo:last-child { border-bottom: 0; }
+  .item-arreglo-texto { display: flex; flex-direction: column; }
+  .item-arreglo-nombre { font-size: 0.85rem; font-style: italic; color: var(--muted); }
+  .item-arreglo-nota { font-size: 0.75rem; color: var(--accent); font-weight: 500; margin-top: 2px; }
+  .item-arreglo-precio { font-size: 0.85rem; font-weight: 700; color: var(--accent); white-space: nowrap; margin-left: 10px; }
+
+  .btn-detalle {
+    background: var(--card); border: 1px solid var(--line); padding: 6px 12px;
+    border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--ink);
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .btn-detalle.tiene-det { border-color: var(--accent); color: var(--accent); }
+  .btn-quitar {
+    background: transparent; border: 0; color: var(--muted); font-size: 16px;
+    cursor: pointer; padding: 4px; margin-left: 4px;
+  }
+  .btn-quitar:hover { color: var(--danger); }
+
+  .resumen-financiero {
+    padding: 16px 18px; background: var(--cat-bg); border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .fila-financiera { display: flex; justify-content: space-between; align-items: center; }
+  .fila-financiera .lbl { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+  .fila-financiera .val { font-size: 1.2rem; font-weight: 700; }
+  .fila-financiera.total-destacado .lbl { color: var(--ink); font-weight: 800; font-size: 1rem;}
+  .fila-financiera.total-destacado .val { color: var(--ink); font-size: 1.4rem; }
+  .fila-financiera.saldo-destacado .lbl { color: var(--accent); font-weight: 800; font-size: 1rem;}
+  .fila-financiera.saldo-destacado .val { color: var(--accent); font-size: 1.4rem; }
+
+  .input-adelanto {
+    width: 110px; text-align: right; padding: 6px 10px; font-size: 1rem; font-weight: 700;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); outline: none;
+    color: var(--ink);
+  }
+  .input-adelanto:focus { border-color: var(--accent); }
+
+  #modal-detalles {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    padding: 16px; backdrop-filter: blur(2px);
+  }
+  #modal-detalles.activo { display: flex; }
+  .modal-content {
+    background: var(--card); width: 100%; max-width: 500px;
+    border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    display: flex; flex-direction: column; max-height: 90vh;
+    animation: slideUp 0.2s ease-out;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { padding: 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .modal-header h3 { margin: 0; font-size: 1.1rem; color: var(--accent); }
+  .modal-close { background: transparent; border: 0; font-size: 20px; color: var(--muted); cursor: pointer; }
+
+  .modal-footer-extra {
+    padding: 14px 18px; background: var(--input-bg); border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .modal-extra-text label { font-size: 0.85rem; color: var(--muted); font-weight: 600; display: block; margin-bottom: 6px; }
+  .modal-extra-text input {
+    width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); outline: none;
+  }
+  .modal-extra-text input:focus { border-color: var(--accent); }
+
+  .buscador-arreglo-wrap { position: relative; }
+  .sugerencias-panel {
+    display: none; margin-top: 6px; background: var(--card);
+    border: 1px solid var(--accent); border-radius: 10px;
+    max-height: 190px; overflow-y: auto; box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+  }
+  .sugerencias-panel.activa { display: block; }
+  .sugerencia-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    width: 100%; text-align: left; padding: 10px 12px;
+    background: transparent; border: 0; border-bottom: 1px solid var(--line);
+    cursor: pointer; font-size: 0.9rem; color: var(--ink);
+  }
+  .sugerencia-item:last-child { border-bottom: 0; }
+  .sugerencia-item:hover, .sugerencia-item:active { background: rgba(99,102,241,0.15); }
+  .sugerencia-item .tag-ok { font-size: 0.72rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .sugerencia-item.nueva { color: var(--accent); font-weight: 700; }
+  .sugerencias-vacio { padding: 10px 12px; font-size: 0.82rem; color: var(--muted); font-style: italic; }
+
+  .foto-container { display: flex; align-items: center; gap: 12px; }
+  .btn-foto {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    background: var(--card); border: 1px solid var(--accent); color: var(--accent);
+    border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+  }
+  .foto-preview {
+    width: 50px; height: 50px; border-radius: 8px; object-fit: cover;
+    border: 1px solid var(--line); display: none;
+  }
+  .foto-preview.activa { display: block; }
+
+  .modal-lista-items { padding: 8px 0; overflow-y: auto; flex: 1; }
+  .modal-item-container {
+    display: flex; flex-direction: column;
+    padding: 12px 14px; border-bottom: 1px solid var(--line);
+    transition: background 0.3s;
+  }
+  .modal-item-container.resaltado { background: rgba(99, 102, 241, 0.22); }
+  .modal-item-fila-superior { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .modal-item-fila-superior input[type="checkbox"] {
+    width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+  }
+  .modal-item-fila-superior .edit-nombre {
+    flex: 1; font-size: 0.95rem; font-weight: 500; border: 1px solid transparent;
+    background: transparent; padding: 4px 0; border-radius: 6px; outline: none;
+    width: 100%;
+  }
+  .modal-item-fila-superior .edit-nombre:focus { border-color: var(--accent); background: var(--input-bg); padding-left: 4px; }
+  .modal-item-fila-inferior {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding-left: 30px;
+  }
+  .modal-item-fila-inferior .edit-precio {
+    width: 100px; text-align: right; font-weight: 700; color: var(--accent);
+    border: 1px solid transparent; background: transparent; padding: 6px; border-radius: 6px; outline: none;
+    font-size: 1.05rem;
+  }
+  .modal-item-fila-inferior .edit-precio:focus { border-color: var(--accent); background: var(--input-bg); }
+  .btn-nota-item {
+    background: var(--input-bg); border: 1px solid var(--line); color: var(--ink);
+    padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-nota-item:hover { border-color: var(--accent); }
+  .btn-nota-item.tiene-nota { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sub-ventana { display: none; padding: 10px 0 4px 30px; }
+  .sub-ventana.activa { display: block; }
+  .sub-ventana input {
+    width: 100%; padding: 8px 10px; font-size: 0.85rem;
+    border: 1px solid var(--line); border-radius: 6px; outline: none;
+    background: var(--input-bg); color: var(--ink);
+  }
+  .sub-ventana input:focus { border-color: var(--accent); background: var(--card); }
+  .btn-add-item {
+    margin: 10px 14px; padding: 10px; background: transparent; border: 1px dashed var(--accent);
+    color: var(--accent); font-weight: 600; border-radius: 8px; cursor: pointer; text-align: center;
+  }
+  .modal-footer { padding: 16px 18px; display: flex; justify-content: flex-end; border-top: 1px solid var(--line); }
+  .btn-guardar { background: var(--accent); color: #fff; border: 0; padding: 10px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 1rem;}
+
+  #modal-historial, #modal-empleados, #modal-emp-detalle {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    padding: 16px; backdrop-filter: blur(2px);
+  }
+  #modal-historial.activo, #modal-empleados.activo { display: flex; }
+  #modal-emp-detalle { z-index: 120; background: rgba(0,0,0,0.78); }
+  #modal-emp-detalle.activo { display: flex; }
+  .modal-hist-content {
+    background: var(--card); width: 100%; max-width: 560px;
+    border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    display: flex; flex-direction: column; max-height: 90vh;
+    animation: slideUp 0.2s ease-out;
+  }
+  .historial-filtros {
+    display: flex; gap: 6px; padding: 12px 18px;
+    border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .historial-filtros button {
+    flex-shrink: 0; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--input-bg); font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; color: var(--ink);
+  }
+  .historial-filtros button.activo {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .historial-lista { flex: 1; overflow-y: auto; padding: 10px 14px 14px; }
+  .hist-item {
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--input-bg); margin-bottom: 8px; overflow: hidden;
+  }
+  .hist-item.actual { border-color: var(--accent); }
+  .hist-main { padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .hist-main:hover { background: rgba(99,102,241,0.08); }
+  .hist-line1 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .hist-line1 .left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; flex-wrap: wrap;}
+  .hist-line1 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pend); flex-shrink: 0;}
+  .hist-item.terminado .dot { background: var(--term); }
+  .hist-cliente { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-total { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .hist-line2 {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  .hist-meta { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 0;}
+  .hist-estado-pill { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .hist-estado-pill.pendiente { background: rgba(245,158,11,0.2); color: #b45309; }
+  .hist-estado-pill.terminado { background: rgba(16,185,129,0.2); color: #047857; }
+  .hist-estado-pill.entregado { background: rgba(16,185,129,0.2); color: #047857; }
+  .hist-estado-pill.pagado    { background: rgba(99,102,241,0.18); color: var(--accent); }
+  .hist-estado-pill.no-entregado { background: rgba(245,158,11,0.2); color: #b45309; }
+  .hist-estado-pill.recibido  { background: rgba(99,102,241,0.18); color: var(--accent); }
+  .hist-estado-pill.proceso   { background: rgba(245,158,11,0.2); color: #b45309; }
+  .hist-estado-pill.avisar    { background: rgba(56,189,248,0.2); color: #0284c7; }
+  .hist-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  @media (prefers-color-scheme: dark){
+    .hist-estado-pill.pendiente { color: var(--pend); }
+    .hist-estado-pill.terminado { color: var(--term); }
+    .hist-estado-pill.entregado { color: var(--term); }
+    .hist-estado-pill.pagado    { color: var(--accent); }
+    .hist-estado-pill.no-entregado { color: var(--pend); }
+    .hist-estado-pill.recibido  { color: var(--accent); }
+    .hist-estado-pill.proceso   { color: var(--pend); }
+    .hist-estado-pill.avisar    { color: #38bdf8; }
+  }
+
+  .hist-prendas-resumen {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .hist-prenda-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 0.78rem; background: var(--card); padding: 6px 8px;
+    border-radius: 8px; border: 1px solid var(--line);
+  }
+  .hist-prenda-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; flex-wrap: wrap; }
+  .hist-prenda-nombre { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .hist-prenda-emp { font-size: 0.7rem; color: var(--muted); background: var(--input-bg); padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+  .hist-prenda-emp.con-emp { color: var(--accent); background: rgba(99,102,241,0.12); font-weight: 600; }
+  .hist-prenda-estado { font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .hist-prenda-estado.asignado { background: rgba(99,102,241,0.15); color: var(--accent); }
+  .hist-prenda-estado.proceso { background: rgba(245,158,11,0.2); color: #b45309; }
+  .hist-prenda-estado.terminado { background: rgba(16,185,129,0.2); color: #047857; }
+
+  .hist-actions {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    padding: 8px 10px; border-top: 1px solid var(--line); background: var(--card);
+    align-items: center;
+  }
+  .hist-actions button.status-btn {
+    flex: 1 1 0; min-width: 52px; padding: 6px 3px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); cursor: pointer;
+    font-size: 0.66rem; font-weight: 700; color: var(--muted);
+    transition: all .15s;
+  }
+  .hist-actions button.status-btn.recibido.activo {
+    background: rgba(99,102,241,0.18); border-color: var(--accent); color: var(--accent);
+  }
+  .hist-actions button.status-btn.proceso.activo {
+    background: rgba(245,158,11,0.2); border-color: var(--pend); color: #b45309;
+  }
+  .hist-actions button.status-btn.avisar.activo {
+    background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #0284c7;
+  }
+  .hist-actions button.status-btn.entregado.activo {
+    background: rgba(16,185,129,0.2); border-color: var(--term); color: #047857;
+  }
+  .hist-actions button.delete {
+    color: var(--danger); flex: 0 0 auto; padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer;
+  }
+  .hist-actions button.delete:hover { border-color: var(--danger); }
+  .hist-empty { padding: 40px 20px; text-align: center; color: var(--muted); font-style: italic; font-size: 0.9rem; }
+
+  /* EMPLEADOS */
+  .emp-rango-tabs {
+    display: flex; gap: 6px; padding: 12px 18px;
+    border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .emp-rango-tabs button {
+    flex-shrink: 0; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--input-bg); font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; color: var(--ink);
+  }
+  .emp-rango-tabs button.activo {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .emp-fecha-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .emp-fecha-row label { flex: 0 0 auto; margin: 0;}
+  .emp-fecha-row input[type="date"], .emp-fecha-row input[type="month"] {
+    flex: 1; min-width: 130px; padding: 8px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); font-size: 0.9rem; color: var(--ink);
+  }
+  .emp-solo-term { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
+  .emp-solo-term input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  .emp-item {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--input-bg); padding: 12px; margin-bottom: 8px;
+  }
+  .emp-card-clickable { cursor: pointer; }
+  .emp-row1 { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .emp-name {
+    flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--card); font-size: 0.9rem; color: var(--ink); outline: none;
+  }
+  .emp-name:focus { border-color: var(--accent); }
+  .emp-pct-wrap { display: flex; align-items: center; gap: 4px; }
+  .emp-pct {
+    width: 56px; text-align: right; padding: 6px 6px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--card); font-size: 0.9rem; color: var(--ink); outline: none;
+  }
+  .emp-pct:focus { border-color: var(--accent); }
+  .emp-pct-wrap span { font-size: 0.85rem; color: var(--muted); }
+
+  .emp-move-wrap { display: flex; gap: 4px; flex-shrink: 0; }
+  .emp-move {
+    background: transparent; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 7px; cursor: pointer; color: var(--muted);
+    line-height: 1; font-weight: 700;
+  }
+  .emp-move:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .emp-move:disabled { opacity: .35; cursor: not-allowed; }
+
+  .emp-del {
+    background: transparent; border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 10px; cursor: pointer; color: var(--danger);
+  }
+  .emp-del:hover { border-color: var(--danger); }
+
+  .emp-resumen { font-size: 0.85rem; color: var(--ink); line-height: 1.4; margin-bottom: 4px; cursor: pointer; }
+  .emp-resumen:hover { color: var(--accent); }
+  .emp-resumen .emp-pago { color: var(--accent); font-weight: 700; }
+  .emp-ver-ficha {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.75rem; font-weight: 700; color: var(--accent);
+    margin-left: 6px; white-space: nowrap;
+  }
+  .emp-details { font-size: 0.85rem; }
+  .emp-details summary {
+    cursor: pointer; padding: 4px 0; color: var(--muted); list-style: none;
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  .emp-details summary::-webkit-details-marker { display: none; }
+  .emp-details summary::before { content: '▸'; display: inline-block; transition: transform 0.15s; }
+  .emp-details[open] summary::before { content: '▾'; }
+  .emp-prendas { margin: 6px 0 0; padding-left: 18px; font-size: 0.82rem; }
+  .emp-prendas li { margin-bottom: 4px; }
+  .emp-prendas small { color: var(--muted); }
+
+  .emp-dias-lista { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.82rem; }
+  .emp-dias-lista li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 6px 8px; border-bottom: 1px solid var(--line);
+  }
+  .emp-dias-lista li:last-child { border-bottom: 0; }
+  .emp-dias-lista .dia-fecha { font-weight: 700; }
+  .emp-dias-lista .dia-pago { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .emp-no-laburo { margin-top: 8px; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+  /* Calendario Mes */
+  .emp-cal-wrap { margin-top: 10px; }
+  .emp-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
+  .emp-cal-head {
+    text-align: center; font-size: 0.62rem; font-weight: 700; color: var(--muted); padding: 2px 0;
+  }
+  .emp-cal-day {
+    aspect-ratio: 1 / 1; min-height: 36px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--input-bg); font-size: 0.78rem; font-weight: 600;
+    color: var(--ink); cursor: default; padding: 2px; position: relative;
+  }
+  .emp-cal-day.vacio { visibility: hidden; border: 0; background: transparent; }
+  .emp-cal-day.laburado {
+    background: rgba(16,185,129,0.2); border-color: var(--term); color: var(--ink); cursor: pointer;
+  }
+  .emp-cal-day.laburado .cal-badge { font-size: 0.55rem; color: var(--term); font-weight: 700; line-height: 1; }
+  .emp-cal-day.futuro { opacity: 0.35; }
+  .emp-cal-day.seleccionado { outline: 2px solid var(--accent); }
+  .emp-cal-day .cal-num { line-height: 1; }
+  .emp-detalle-dia {
+    margin-top: 10px; padding: 10px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--line); font-size: 0.82rem;
+  }
+  .emp-detalle-dia h4 { margin: 0 0 6px; font-size: 0.85rem; color: var(--accent); }
+  .emp-detalle-dia ul { margin: 0; padding-left: 16px; }
+  .emp-detalle-dia li { margin-bottom: 4px; }
+  .emp-total-bar { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 10px; }
+
+  /* FICHA DETALLE EMPLEADO */
+  .emp-det-kpis {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    padding: 12px 14px; background: var(--cat-bg); border-bottom: 1px solid var(--line);
+  }
+  .emp-det-kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .emp-det-kpi .k-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+  .emp-det-kpi .k-val { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+  .emp-det-kpi .k-sub { font-size: 0.72rem; color: var(--muted); }
+  .emp-det-kpi.highlight .k-val { color: var(--accent); }
+  .emp-det-section {
+    padding: 12px 14px; border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .emp-det-section h4 {
+    margin: 0; font-size: 0.82rem; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .emp-pago-form {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .emp-pago-form input {
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--input-bg); color: var(--ink); font-size: 0.85rem; outline: none;
+  }
+  .emp-pago-form input:focus { border-color: var(--accent); }
+  .emp-pago-form input[type="date"] { flex: 1 1 130px; }
+  .emp-pago-form input[type="number"] { flex: 1 1 90px; width: 90px; text-align: right; }
+  .emp-pago-form input[type="text"] { flex: 2 1 140px; }
+  .emp-pago-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .emp-pago-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: var(--input-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; font-size: 0.82rem;
+  }
+  .emp-pago-item .p-info { display: flex; flex-direction: column; min-width: 0; }
+  .emp-pago-item .p-fecha { font-weight: 700; }
+  .emp-pago-item .p-nota { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .emp-pago-item .p-monto { font-weight: 800; color: var(--accent); white-space: nowrap; }
+  .emp-pago-del {
+    background: transparent; border: 0; color: var(--danger); cursor: pointer;
+    font-size: 15px; padding: 2px 6px; border-radius: 6px;
+  }
+  .emp-pago-del:hover { background: rgba(225,29,72,0.15); }
+  .emp-dias-sin-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .emp-dia-sin-chip {
+    background: rgba(245,158,11,0.16); border: 1px solid var(--pend);
+    color: var(--ink); padding: 4px 9px; border-radius: 999px;
+    font-size: 0.76rem; font-weight: 700;
+  }
+  .emp-dia-ok-chip {
+    background: rgba(16,185,129,0.16); border: 1px solid var(--term);
+    color: var(--ink); padding: 4px 9px; border-radius: 999px;
+    font-size: 0.76rem; font-weight: 700;
+  }
+  .emp-dia-card {
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: var(--input-bg); margin-bottom: 8px;
+  }
+  .emp-dia-head {
+    padding: 8px 12px; background: rgba(99,102,241,0.1);
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    font-size: 0.82rem; font-weight: 700;
+  }
+  .emp-dia-head .dia-stats { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .emp-dia-prendas { list-style: none; margin: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .emp-dia-prenda-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 0.82rem; padding: 6px 0; border-bottom: 1px dashed var(--line);
+    flex-wrap: wrap;
+  }
+  .emp-dia-prenda-row:last-child { border-bottom: 0; }
+  .emp-dia-prenda-info { flex: 1 1 180px; min-width: 0; }
+  .emp-dia-prenda-nombre { font-weight: 700; }
+  .emp-dia-prenda-sub { font-size: 0.72rem; color: var(--muted); display: block; }
+  .emp-dia-prenda-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .emp-pago-dia-val { font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+  #toast{
+    position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px);
+    background:var(--ink); color:var(--bg); padding:10px 20px; border-radius:999px;
+    font-size:.85rem; font-weight:600; opacity:0; pointer-events:none;
+    transition:.25s; z-index:200;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:420px){
+    body{padding:10px}
+    .head-row { flex-direction: column; }
+    .emp-det-kpis { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media print{
+    body{background:#fff;padding:0; color: #000;}
+    .card{box-shadow:none;border-radius:0;margin:0}
+    .acciones, .btn-detalle, .btn-quitar, #modal-detalles, #modal-historial, #modal-empleados, #modal-emp-detalle { display:none!important;}
+    .head { border-bottom: 2px solid #000; padding: 10px 0; }
+    .head input, .head select { border: 0; border-bottom: 1px solid #ccc; border-radius: 0; background: transparent; padding: 4px 0; }
+    .seccion-titulo { display: block; background: #fff; color: #000; border-bottom: 2px solid #000; padding: 10px 0; margin-top: 10px;}
+    .seleccionadas-container { display: block !important; padding: 0; margin-top: 5px; }
+    .prendas-vacio { display: none; }
+    .prenda-item { border: 0; padding: 8px 0; background: transparent; border-bottom: 1px solid #ccc; display: block;}
+    .prenda-header { border-bottom: 0; padding: 0; }
+    .prenda-nombre { font-weight: bold; font-size: 1rem;}
+    .prenda-empleado-row, .prenda-estado-row { border: 0; padding: 2px 0; background: transparent; }
+    .prenda-empleado-row .lbl, .prenda-estado-row .lbl { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: #000; font-weight: bold;}
+    .empleado-select { border: 0; background: transparent; padding: 0; font-size: 0.85rem; }
+    .estado-prenda-toggle { display: block; }
+    .estado-prenda-toggle button { display: none; }
+    .estado-prenda-toggle button.activo {
+      display: inline; border: 0; background: transparent; padding: 0;
+      color: #000; font-size: 0.85rem; font-weight: bold;
+    }
+    .lista-arreglos-prenda { padding: 4px 0 4px 15px; }
+    .item-arreglo { border: 0; padding: 2px 0; }
+    .item-arreglo-nombre, .item-arreglo-precio { font-size: 0.9rem; color: #000;}
+    .resumen-financiero { background: #fff; border-top: 2px solid #000; margin-top: 10px; }
+    .input-adelanto { border: 0; border-bottom: 1px solid #000; border-radius: 0; width: auto; padding: 0; }
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="card">
+
+    <div class="acciones">
+      <button id="whatsapp" class="whatsapp" type="button">WhatsApp</button>
+      <button id="copiar" class="primary" type="button">Copiar</button>
+      <button id="imprimir" type="button">Imprimir</button>
+      <button id="historial" type="button">Historial</button>
+      <button id="nuevo" class="danger" type="button">Nuevo</button>
+      <button id="empleados" type="button">Empleados</button>
+    </div>
+
+    <div class="head">
+      <div class="orden-code-bar">
+        <span id="codigo-orden" class="order-code">Orden #--------</span>
+      </div>
+
+      <input id="titulo" placeholder="Atendido por..." autocomplete="off" maxlength="80">
+
+      <div class="head-row">
+        <div class="head-group">
+          <label>Cliente</label>
+          <input id="cliente" placeholder="Nombre" autocomplete="off" maxlength="80">
+        </div>
+        <div class="head-group">
+          <label>Celular</label>
+          <input id="celular" type="tel" placeholder="Ej: 11 2345-6789" autocomplete="off" maxlength="25">
+        </div>
+      </div>
+
+      <div class="head-row">
+        <div class="head-group">
+          <label>Fecha Ingreso</label>
+          <input id="fecha-ingreso" type="datetime-local">
+        </div>
+        <div class="head-group">
+          <label>Fecha Retiro</label>
+          <input id="fecha-retiro" type="datetime-local">
+        </div>
+      </div>
+
+      <div class="head-row">
+        <div class="head-group">
+          <label>Local</label>
+          <input id="local" placeholder="Ej: Local Saavedra" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <div class="seccion-titulo">1. Elegir prendas (tocar para sumar)</div>
+    <div class="lista-prendas" id="prendas"></div>
+
+    <div class="seccion-titulo" style="background: var(--card); border-top: 1px solid var(--line);">2. Arreglos por prenda</div>
+    <div class="seleccionadas-container" id="prendas-seleccionadas"></div>
+
+    <div class="resumen-financiero">
+      <div class="fila-financiera total-destacado">
+        <div class="lbl">Total del trabajo</div>
+        <div class="val" id="total">$ 0</div>
+      </div>
+      <div class="fila-financiera">
+        <div class="lbl">Adelanto</div>
+        <input type="text" id="adelanto" class="input-adelanto" inputmode="decimal" placeholder="$ 0">
+      </div>
+      <div class="fila-financiera saldo-destacado">
+        <div class="lbl">Saldo a pagar</div>
+        <div class="val" id="saldo">$ 0</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== MODAL DETALLES (orden invertido: Nota arriba, Buscar abajo) ===== -->
+<div id="modal-detalles">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modal-titulo">Arreglos para la prenda</h3>
+      <button class="modal-close" id="modal-cerrar">✕</button>
+    </div>
+    <div class="modal-footer-extra">
+      <div class="modal-extra-text">
+        <label>Nota general de la prenda</label>
+        <input type="text" id="modal-nota" placeholder="Ej: deportivo, tiene que estar para el viernes...">
+      </div>
+      <div class="modal-extra-text buscador-arreglo-wrap">
+        <label>Buscar arreglo (escribí ej: agrandar)</label>
+        <input type="text" id="modal-buscar-arreglo" placeholder="Escribí para ver arreglos parecidos..." autocomplete="off">
+        <div id="sugerencias-arreglos" class="sugerencias-panel"></div>
+      </div>
+      <div class="foto-container">
+        <button type="button" class="btn-foto" id="btn-foto">📷 Sacar / Subir Foto</button>
+        <input type="file" id="input-foto" accept="image/*" style="display: none;">
+        <img id="preview-foto" class="foto-preview" src="" alt="Foto">
+        <button type="button" id="btn-borrar-foto" style="display:none; background:none; border:none; color:var(--danger); cursor:pointer; font-size:12px;">Eliminar foto</button>
+      </div>
+    </div>
+    <div class="modal-lista-items" id="modal-items"></div>
+    <button type="button" class="btn-add-item" id="btn-add-item">+ Agregar otro arreglo</button>
+    <div class="modal-footer">
+      <button class="btn-guardar" id="modal-guardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-historial">
+  <div class="modal-hist-content">
+    <div class="modal-header">
+      <h3>Historial de trabajos</h3>
+      <button class="modal-close" id="historial-cerrar">✕</button>
+    </div>
+    <div class="historial-filtros" id="historial-filtros">
+      <button type="button" data-filtro="todos" class="activo">Todos</button>
+      <button type="button" data-filtro="hoy">Hoy</button>
+      <button type="button" data-filtro="pendientes">Pendientes</button>
+      <button type="button" data-filtro="terminados">Terminados</button>
+      <button type="button" data-filtro="entregados">Entregados</button>
+      <button type="button" data-filtro="pagados">Pagados</button>
+      <button type="button" data-filtro="sin-entregar">Sin entregar</button>
+    </div>
+    <div class="historial-lista" id="historial-lista"></div>
+  </div>
+</div>
+
+<div id="modal-empleados">
+  <div class="modal-hist-content">
+    <div class="modal-header">
+      <h3>Empleados y pagos</h3>
+      <button class="modal-close" id="empleados-cerrar">✕</button>
+    </div>
+
+    <div class="emp-rango-tabs" id="emp-rango-tabs">
+      <button type="button" data-rango="dia" class="activo">Día</button>
+      <button type="button" data-rango="7">7 días</button>
+      <button type="button" data-rango="15">15 días</button>
+      <button type="button" data-rango="30">30 días</button>
+      <button type="button" data-rango="mes">Mes</button>
+      <button type="button" data-rango="todo">Todo</button>
+    </div>
+
+    <div class="modal-footer-extra">
+      <div class="emp-fecha-row" id="emp-fecha-wrap">
+        <label style="font-size:0.85rem; color:var(--muted); font-weight:600;">Día a liquidar:</label>
+        <input type="date" id="emp-fecha">
+      </div>
+      <div class="emp-fecha-row" id="emp-mes-wrap" style="display:none;">
+        <label style="font-size:0.85rem; color:var(--muted); font-weight:600;">Mes:</label>
+        <input type="month" id="emp-mes">
+      </div>
+      <label class="emp-solo-term">
+        <input type="checkbox" id="emp-solo-term">
+        Contar solo trabajos terminados
+      </label>
+      <label class="emp-solo-term">
+        <input type="checkbox" id="emp-solo-term-prendas">
+        Contar solo prendas terminadas
+      </label>
+      <div id="emp-rango-info" style="font-size:0.78rem; color:var(--muted);"></div>
+    </div>
+
+    <div class="modal-lista-items" id="emp-lista"></div>
+
+    <div class="modal-footer-extra" style="border-top:1px solid var(--line); border-bottom:0;">
+      <div class="modal-extra-text">
+        <label>Agregar empleado</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="emp-nuevo-nombre" placeholder="Nombre" style="flex:1; min-width:0;">
+          <input type="number" id="emp-nuevo-pct" value="40" min="0" max="100" step="1" style="width:70px; text-align:right;">
+          <span style="color:var(--muted); font-size:0.85rem;">%</span>
+          <button type="button" id="emp-agregar" class="btn-guardar" style="padding:8px 14px; font-size:0.9rem;">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" style="justify-content:space-between; gap:8px; flex-wrap:wrap;">
+      <div id="emp-total" style="font-weight:700;">Total a pagar: $ 0</div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-guardar" id="emp-copiar" style="background:transparent; color:var(--accent); border:1px solid var(--accent); padding:10px 14px; font-size:0.85rem;">Copiar</button>
+        <button type="button" class="btn-guardar" id="emp-csv" style="background:transparent; color:var(--accent); border:1px solid var(--accent); padding:10px 14px; font-size:0.85rem;">CSV</button>
+        <button class="btn-guardar" id="empleados-guardar">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-emp-detalle">
+  <div class="modal-hist-content">
+    <div class="modal-header">
+      <div>
+        <h3 id="emp-det-titulo" style="margin:0;">Detalle del empleado</h3>
+        <div id="emp-det-sub" style="font-size:0.78rem; color:var(--muted); margin-top:4px;"></div>
+      </div>
+      <button class="modal-close" id="emp-det-cerrar">✕</button>
+    </div>
+
+    <div class="emp-rango-tabs" id="emp-det-rango-tabs">
+      <button type="button" data-rango="dia" class="activo">Día</button>
+      <button type="button" data-rango="7">7 días</button>
+      <button type="button" data-rango="15">15 días</button>
+      <button type="button" data-rango="30">30 días</button>
+      <button type="button" data-rango="mes">Mes</button>
+      <button type="button" data-rango="todo">Todo</button>
+    </div>
+
+    <div class="modal-lista-items" id="emp-det-body"></div>
+
+    <div class="modal-footer" style="justify-content:flex-end;">
+      <button class="btn-guardar" id="emp-det-cerrar-btn">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const KEY_STATE = 'arreglos-precios-v15-state';
+  const KEY_HIST = 'arreglos-precios-v15-hist';
+  const KEY_EMP = 'arreglos-precios-v16-emp';
+  const OLD_KEY = 'arreglos-precios-v14';
+  const $ = s => document.querySelector(s);
+
+  const elTitulo  = $('#titulo');
+  const elCliente = $('#cliente');
+  const elCelular = $('#celular');
+  const elFechaIngreso = $('#fecha-ingreso');
+  const elFechaRetiro = $('#fecha-retiro');
+  const elLocal = $('#local');
+
+  const elTotal   = $('#total');
+  const elAdelanto= $('#adelanto');
+  const elSaldo   = $('#saldo');
+
+  const contenedorPrendas  = $('#prendas');
+  const contenedorSeleccionadas = $('#prendas-seleccionadas');
+  const modalItemsContainer = $('#modal-items');
+  const inputBuscarArreglo = $('#modal-buscar-arreglo');
+  const sugerenciasPanel = $('#sugerencias-arreglos');
+
+  const historialLista = $('#historial-lista');
+  const historialFiltros = $('#historial-filtros');
+
+  const empLista = $('#emp-lista');
+  const empFecha = $('#emp-fecha');
+  const empMes = $('#emp-mes');
+  const empFechaWrap = $('#emp-fecha-wrap');
+  const empMesWrap = $('#emp-mes-wrap');
+  const empRangoTabs = $('#emp-rango-tabs');
+  const empRangoInfo = $('#emp-rango-info');
+  const empSoloTerm = $('#emp-solo-term');
+  const empSoloTermPrendas = $('#emp-solo-term-prendas');
+  const empTotal = $('#emp-total');
+  const empDetBody = $('#emp-det-body');
+
+  const VALID_STATUS = ['asignado','proceso','terminado'];
+
+  const ORDER_STATUS = ['recibido','proceso','avisar','entregado'];
+  const ORDER_STATUS_LABEL = {
+    recibido: 'Recibido',
+    proceso: 'En Proceso',
+    avisar: 'Avisar',
+    entregado: 'Entregado'
+  };
+
+  const PRENDAS = [
+    'bermuda jeans','bermuda deportiva','bermuda elegante Sport','bermuda otro tipo',
+    'blusa gasa','blusa vestir','blusa casual','blusa elegante','blusa otro tipo',
+    'boxer algodón','boxer licrado','boxer otro tipo',
+    'bombacha algodón','bombacha Broderie','bombacha otro tipo',
+    'camisa vestir','camisa jeans','camisa deportiva','camisas otro tipo',
+    'campera piloto','campera de jeans','campera de cuero','campera deportiva','campera rompeviento','campera otro tipo',
+    'chaleco de vestir','chaleco de jeans','chaleco deportivo','chaleco otro tipo',
+    'chalina tejida','chalina otro tipo',
+    'funda de almohadón','funda de sillón','funda otro tipo',
+    'mameluco trabajo','mameluco deportivo','mameluco jeans','mameluco otro tipo',
+    'mongomeri',
+    'musculosa Morley','musculosa algodón','musculosa deportiva','musculosa otro tipo',
+    'pantalón lino','pantalón vestir','pantalón jeans','pantalón calza','pantalón cuero','pantalón palazo','pantalón pijama','pantalon joggins','pantalón babucha','pantalón gaucho','pantalón deportivo','pantalón estampado','pantalón elegante Sport','pantalón otro tipo',
+    'pollera vestir','pollera jeans','pollera cuero','pollera folklore','pollera ecocuero','pollera deportiva','pollera engomada','pollera otro tipo',
+    'pulover',
+    'remera algodón','remera deportiva','remera oversize','remera otro tipo',
+    'saco vestir','saco piloto','saco kimono','saco otro tipo',
+    'shorts vestir','shorts jeans','shorts algodón','shorts deportivo','shorts otro tipo',
+    'sobretodo','sueter tejido','tapado','traje de baño',
+    'vestido novia','vestido casual','vestido de fiesta','vestido elegante','vestido otro tipo',
+    'otra ropa'
+  ];
+
+  const ARREGLOS_NOMBRES = [
+    'achicar cadera','achicar cintura','achicar costados','achicar elástico de cintura',
+    'achicar entrepierna','achicar hombros','achicar largo manga',
+    'achupinar cad-rod','achupinar cad-rue','achupinar gem-rue','achupinar manga',
+    'achupinar rod-rue','achupinar ruedo','achupinar ruedo de puño',
+    'agrandar cintura','agrandar cintura y cadera','agrandar costados y ruedo',
+    'ajustar cuello','ajustar cuello y ruedo','cadera','cambiar volado',
+    'cambio de cierre','cambió de cierre y cintura','cambio de cuello','cambio de elástico',
+    'cambió de elástico de cintura','cambio de forro','cambio de puños','cambio elá- cin',
+    'cambio elástico','cambio for-bol-del','chalina','coser costados y presillas',
+    'costados cierre sacar bolsillos','costados y subir hombro','costados y subir hombros',
+    'costura linea de planchado','cuztomizado','dar vuelta el cuello','dobladillo',
+    'dobladillo mangas','entallado costados','entallado general','entallar costados',
+    'entallar costados y cuello','mameluco','modificar Broderie y cuello','otro arreglo',
+    'parche','parche Bol-Del zig zag','parche Bol-pos zig zag','parche entrepierna con tela',
+    'parche entrepierna zigzag','parche sisa tela','parche sisa zigzag','parche zigzag',
+    'poner cierre bolsillo delantero','poner cierre con vista','presillas','recostura',
+    'recostura de botón','recostura de forro','rehacer Bol-Del','rehacer Bol- Pos',
+    'ruedo','ruedo con abertura','ruedo especial','ruedo mangas','ruedo original',
+    'sacar forro','sacar forro interno y subir puños','subir hombros','subir puños',
+    'subir ruedo','tomar costados','tomar hombros','tomar pinzas'
+  ];
+
+  const CATALOGO = ARREGLOS_NOMBRES.map((nombre, i) => ({ id: 'c' + (i + 1), nombre, precio: 0 }));
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const nf = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const money = n => '$ ' + nf.format(Number(n) || 0);
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const baseDe = nombre => String(nombre || '').replace(/\s+\d+$/, '');
+  const escapeHtml = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const STATUS_LABEL = { asignado: 'Asignado', proceso: 'En proceso', terminado: 'Terminado' };
+
+  function ahoraLocalISO(){
+    const d = new Date();
+    const off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off*60000).toISOString().slice(0,16);
+  }
+
+  function fechaLocalISO(d = new Date()){
+    const off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off*60000).toISOString().slice(0,10);
+  }
+
+  function hoyStr(){
+    return fechaLocalISO(new Date());
+  }
+
+  function formatearFechaCorta(f) {
+    if (!f) return '-';
+    const parts = String(f).split('-');
+    if (parts.length < 3) return f;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function formatearFecha(fechaStr) {
+    if (!fechaStr) return '-';
+    const [date, time] = fechaStr.split('T');
+    if (!date || !time) return fechaStr;
+    const [yyyy, mm, dd] = date.split('-');
+    return `${dd}/${mm}/${yyyy} ${time}`;
+  }
+
+  function codigoOrden(fechaStr) {
+    if (!fechaStr) return '--------';
+    const [datePart, timePart] = String(fechaStr).split('T');
+    if (!datePart || !timePart) return '--------';
+    const [yyyy, mm, dd] = datePart.split('-');
+    const [hh, min] = timePart.split(':');
+    if (!yyyy || !mm || !dd || !hh || !min) return '--------';
+    return `${dd}${mm}${yyyy.slice(-2)}-${hh}${min}`;
+  }
+
+  function updateCodigoOrdenUI() {
+    const el = $('#codigo-orden');
+    if (el) el.textContent = 'Orden #' + codigoOrden(state.fechaIngreso);
+  }
+
+  function parsePrecio(v){
+    let s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '').trim();
+    if (!s) return 0;
+    const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
+    if (c > -1 && d > -1){
+      s = (c > d) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    } else if (c > -1){
+      const parts = s.split(',');
+      if (parts.length > 2) s = s.replace(/,/g, '');
+      else if (parts[1] && parts[1].length === 3) s = s.replace(',', '');
+      else s = s.replace(',', '.');
+    } else if (d > -1){
+      const parts = s.split('.');
+      if (parts.length > 2) s = s.replace(/\./g, '');
+      else if (parts[1] && parts[1].length === 3) s = s.replace('.', '');
+    }
+    const n = parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  let toastTimer;
+  function toast(msg){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  let state = {
+    id: '',
+    titulo: '', cliente: '', celular: '',
+    fechaIngreso: '', fechaRetiro: '', local: '',
+    adelanto: 0,
+    estado: 'recibido',
+    entregado: false, pagado: false,
+    fechaEntrega: '', fechaPago: '',
+    prendas: []
+  };
+  let historial = [];
+  let empleados = [];
+
+  function normalizarEmpleado(e){
+    return {
+      id: e.id || uid(),
+      nombre: e.nombre || '',
+      pct: Number(e.pct) || 40,
+      pagos: Array.isArray(e.pagos) ? e.pagos.map(pg => ({
+        id: pg.id || uid(),
+        fecha: pg.fecha || hoyStr(),
+        monto: Number(pg.monto) || 0,
+        nota: pg.nota || ''
+      })) : []
+    };
+  }
+
+  function normalizarPrendas(prendas) {
+    return (prendas || []).map(p => ({
+      id: p.id || uid(),
+      nombre: p.nombre,
+      nota: p.nota || '',
+      foto: p.foto || null,
+      empleadoId: p.empleadoId || '',
+      status: VALID_STATUS.includes(p.status) ? p.status : 'asignado',
+      fechaTerminado: p.fechaTerminado || '',
+      arreglos: Array.isArray(p.arreglos) ? p.arreglos.map(a => ({
+        id: a.id || uid(),
+        nombre: a.nombre,
+        precio: Number(a.precio) || 0,
+        nota: a.nota || '',
+        check: a.check !== false
+      })) : []
+    }));
+  }
+
+  function normalizarOrder(o) {
+    let estado = o.estado;
+    if (estado === 'pendiente') estado = 'recibido';
+    if (estado === 'terminado') estado = 'avisar';
+    if (!ORDER_STATUS.includes(estado)) estado = o.entregado ? 'entregado' : 'recibido';
+    const entregado = Boolean(o.entregado || estado === 'entregado');
+    if (entregado) estado = 'entregado';
+
+    const order = {
+      id: o.id || uid(),
+      titulo: o.titulo || '',
+      cliente: o.cliente || '',
+      celular: o.celular || '',
+      fechaIngreso: o.fechaIngreso || '',
+      fechaRetiro: o.fechaRetiro || '',
+      local: o.local || '',
+      adelanto: Number(o.adelanto) || 0,
+      estado,
+      entregado,
+      pagado: Boolean(o.pagado),
+      fechaEntrega: o.fechaEntrega || '',
+      fechaPago: o.fechaPago || '',
+      prendas: normalizarPrendas(o.prendas)
+    };
+
+    if (order.entregado) {
+      order.prendas.forEach(p => {
+        if (p.status !== 'terminado') {
+          p.status = 'terminado';
+          if (!p.fechaTerminado) {
+            p.fechaTerminado = order.fechaEntrega || ahoraLocalISO();
+          }
+        }
+      });
+    }
+
+    return order;
+  }
+
+  function isOrdenTerminada(o) {
+    return Boolean(o && (o.entregado || o.estado === 'entregado' || o.estado === 'avisar' || o.estado === 'terminado'));
+  }
+
+  function hasContent(s) {
+    if (!s) return false;
+    if (s.prendas && s.prendas.length > 0) return true;
+    if (s.cliente && String(s.cliente).trim()) return true;
+    if (s.titulo && String(s.titulo).trim()) return true;
+    if (s.celular && String(s.celular).trim()) return true;
+    if (s.local && String(s.local).trim()) return true;
+    if (Number(s.adelanto) > 0) return true;
+    if (s.entregado || s.pagado) return true;
+    return false;
+  }
+
+  (function loadFromStorage(){
+    try {
+      const rawState = localStorage.getItem(KEY_STATE);
+      if (rawState){
+        const data = JSON.parse(rawState);
+        if (data && typeof data === 'object') state = normalizarOrder({ ...state, ...data });
+      }
+      const rawHist = localStorage.getItem(KEY_HIST);
+      if (rawHist){
+        const data = JSON.parse(rawHist);
+        if (Array.isArray(data)) historial = data.map(normalizarOrder);
+      }
+      const rawEmp = localStorage.getItem(KEY_EMP);
+      if (rawEmp){
+        const data = JSON.parse(rawEmp);
+        if (Array.isArray(data)) {
+          empleados = data.map(normalizarEmpleado);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const oldRaw = localStorage.getItem(OLD_KEY);
+      if (oldRaw && !localStorage.getItem(KEY_STATE)) {
+        const oldData = JSON.parse(oldRaw);
+        if (oldData && typeof oldData === 'object') {
+          const migrated = normalizarOrder({ ...oldData, id: uid(), estado: 'recibido' });
+          state = migrated;
+          if (hasContent(migrated)) historial.push(JSON.parse(JSON.stringify(migrated)));
+          try {
+            localStorage.setItem(KEY_STATE, JSON.stringify(state));
+            localStorage.setItem(KEY_HIST, JSON.stringify(historial));
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+
+    if (!state.id) state.id = uid();
+    if (hasContent(state)) {
+      const idx = historial.findIndex(h => h.id === state.id);
+      if (idx === -1) historial.push(JSON.parse(JSON.stringify(state)));
+    }
+  })();
+
+  let quotaWarned = false;
+  function persist(){
+    try {
+      localStorage.setItem(KEY_STATE, JSON.stringify(state));
+      localStorage.setItem(KEY_HIST, JSON.stringify(historial));
+    } catch (e) {
+      if (!quotaWarned && e && (e.name === 'QuotaExceededError' || e.code === 22)){
+        quotaWarned = true;
+        toast('No se pudo guardar (espacio lleno). Eliminá fotos.');
+      }
+    }
+  }
+  function saveEmpleados(){
+    try { localStorage.setItem(KEY_EMP, JSON.stringify(empleados)); }
+    catch (e) { toast('No se pudo guardar empleados.'); }
+  }
+
+  function save(){
+    if (!state.id) state.id = uid();
+    const idx = historial.findIndex(h => h.id === state.id);
+    const snap = JSON.parse(JSON.stringify(state));
+    if (hasContent(state)) {
+      if (idx === -1) historial.push(snap);
+      else historial[idx] = snap;
+    } else {
+      if (idx !== -1) historial.splice(idx, 1);
+    }
+    persist();
+  }
+
+  function esDeHoy(fechaStr){
+    if (!fechaStr) return false;
+    return String(fechaStr).slice(0,10) === hoyStr();
+  }
+
+  function getTotalOrder(order){
+    let t = 0;
+    (order.prendas || []).forEach(p => {
+      (p.arreglos || []).forEach(a => {
+        if (a.check) t += Number(a.precio) || 0;
+      });
+    });
+    return t;
+  }
+
+  function getTotalPrenda(prenda){
+    let t = 0;
+    (prenda.arreglos || []).forEach(a => { if (a.check) t += Number(a.precio) || 0; });
+    return t;
+  }
+
+  function getFechaImputacion(order, prenda){
+    const raw = (prenda && prenda.fechaTerminado) || (order && order.fechaIngreso) || '';
+    return String(raw).slice(0,10);
+  }
+
+  function cargarEnEditor(entryId){
+    const entry = historial.find(h => h.id === entryId);
+    if (!entry) return;
+    state = normalizarOrder(JSON.parse(JSON.stringify(entry)));
+    elTitulo.value = state.titulo;
+    elCliente.value = state.cliente;
+    elCelular.value = state.celular;
+    elFechaIngreso.value = state.fechaIngreso;
+    elFechaRetiro.value = state.fechaRetiro;
+    elLocal.value = state.local;
+    elAdelanto.value = state.adelanto || '';
+    updateCodigoOrdenUI();
+    renderListaPrendas();
+    renderSeleccionadas();
+    persist();
+    toast('Trabajo cargado ✓');
+  }
+
+  function crearNuevoEstado(){
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    state = {
+      id: uid(),
+      titulo: '', cliente: '', celular: '',
+      fechaIngreso: now.toISOString().slice(0, 16),
+      fechaRetiro: '', local: '',
+      adelanto: 0,
+      estado: 'recibido',
+      entregado: false, pagado: false,
+      fechaEntrega: '', fechaPago: '',
+      prendas: []
+    };
+    elTitulo.value = '';
+    elCliente.value = '';
+    elCelular.value = '';
+    elFechaIngreso.value = state.fechaIngreso;
+    elFechaRetiro.value = '';
+    elLocal.value = '';
+    elAdelanto.value = '';
+    updateCodigoOrdenUI();
+    renderListaPrendas();
+    renderSeleccionadas();
+  }
+
+  function renderListaPrendas() {
+    contenedorPrendas.innerHTML = '';
+    PRENDAS.forEach(nombreBase => {
+      const cantSeleccionadas = state.prendas.filter(p => baseDe(p.nombre) === nombreBase).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-prenda' + (cantSeleccionadas > 0 ? ' sel' : '');
+      btn.innerHTML = `<span>${escapeHtml(nombreBase)}</span> ${cantSeleccionadas > 0 ? `<span style="font-size:0.8rem; opacity:0.8;">(${cantSeleccionadas})</span>` : ''}`;
+
+      btn.addEventListener('click', () => {
+        const num = state.prendas.filter(p => baseDe(p.nombre) === nombreBase).length + 1;
+        const nombreUnico = `${nombreBase} ${num}`;
+        state.prendas.push({
+          id: uid(), nombre: nombreUnico, arreglos: [], nota: '', foto: null,
+          empleadoId: '', status: 'asignado', fechaTerminado: ''
+        });
+        save();
+        renderListaPrendas();
+        renderSeleccionadas();
+      });
+      contenedorPrendas.appendChild(btn);
+    });
+  }
+
+  function buildEmpleadoSelect(currentId, onChange){
+    const sel = document.createElement('select');
+    sel.className = 'empleado-select';
+    const opt0 = document.createElement('option');
+    opt0.value = ''; opt0.textContent = 'Sin asignar';
+    sel.appendChild(opt0);
+    empleados.forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = e.nombre || '(sin nombre)';
+      sel.appendChild(opt);
+    });
+    sel.value = currentId || '';
+    if (sel.value !== (currentId || '')) sel.value = '';
+    sel.addEventListener('change', () => onChange(sel.value));
+    return sel;
+  }
+
+  function renderSeleccionadas() {
+    contenedorSeleccionadas.innerHTML = '';
+
+    if (state.prendas.length === 0) {
+      contenedorSeleccionadas.innerHTML = '<div class="prendas-vacio">No hay prendas seleccionadas aún.</div>';
+      calcularTotalYFechas();
+      return;
+    }
+
+    state.prendas.forEach((p, index) => {
+      const div = document.createElement('div');
+      div.className = 'prenda-item';
+
+      const header = document.createElement('div');
+      header.className = 'prenda-header';
+
+      const info = document.createElement('div');
+      info.className = 'prenda-nombre';
+      const nombreSpan = document.createElement('span');
+      nombreSpan.textContent = p.nombre;
+      info.appendChild(nombreSpan);
+      if (p.foto) {
+        const camSpan = document.createElement('span');
+        camSpan.textContent = '📷';
+        info.appendChild(camSpan);
+      }
+      if (p.nota) {
+        const notaSpan = document.createElement('span');
+        notaSpan.className = 'nota-header';
+        notaSpan.title = p.nota;
+        notaSpan.textContent = `(${p.nota})`;
+        info.appendChild(notaSpan);
+      }
+
+      const btnDetalle = document.createElement('button');
+      btnDetalle.type = 'button';
+      btnDetalle.className = 'btn-detalle' + (p.arreglos.some(a=>a.check) ? ' tiene-det' : '');
+      btnDetalle.innerHTML = '✂️ Editar';
+      btnDetalle.addEventListener('click', () => abrirModalDetalles(index));
+
+      const btnQuitar = document.createElement('button');
+      btnQuitar.type = 'button';
+      btnQuitar.className = 'btn-quitar';
+      btnQuitar.textContent = '✕';
+      btnQuitar.addEventListener('click', () => {
+        state.prendas.splice(index, 1);
+        save();
+        renderListaPrendas();
+        renderSeleccionadas();
+      });
+
+      const rightSide = document.createElement('div');
+      rightSide.style.display = 'flex';
+      rightSide.style.alignItems = 'center';
+      rightSide.append(btnDetalle, btnQuitar);
+
+      header.append(info, rightSide);
+      div.appendChild(header);
+
+      const empRow = document.createElement('div');
+      empRow.className = 'prenda-empleado-row';
+      const empLbl = document.createElement('span');
+      empLbl.className = 'lbl';
+      empLbl.textContent = '👷 Asignado a:';
+      const empSel = buildEmpleadoSelect(p.empleadoId, (val) => {
+        p.empleadoId = val;
+        save();
+      });
+      empRow.append(empLbl, empSel);
+      div.appendChild(empRow);
+
+      const estRow = document.createElement('div');
+      estRow.className = 'prenda-estado-row';
+      const estLbl = document.createElement('span');
+      estLbl.className = 'lbl';
+      estLbl.textContent = 'Estado:';
+      const estToggle = document.createElement('div');
+      estToggle.className = 'estado-prenda-toggle';
+      const curStatus = VALID_STATUS.includes(p.status) ? p.status : 'asignado';
+      ['asignado','proceso','terminado'].forEach(st => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.est = st;
+        b.textContent = STATUS_LABEL[st];
+        if (st === curStatus) b.classList.add('activo');
+        b.addEventListener('click', () => {
+          if (p.status === st) return;
+          p.status = st;
+          if (st === 'terminado') p.fechaTerminado = ahoraLocalISO();
+          else p.fechaTerminado = '';
+          save();
+          renderSeleccionadas();
+        });
+        estToggle.appendChild(b);
+      });
+      estRow.append(estLbl, estToggle);
+      div.appendChild(estRow);
+
+      const arreglosActivos = p.arreglos.filter(a => a.check);
+      if (arreglosActivos.length > 0) {
+        const listaArreglosDiv = document.createElement('div');
+        listaArreglosDiv.className = 'lista-arreglos-prenda';
+        arreglosActivos.forEach(a => {
+          const item = document.createElement('div');
+          item.className = 'item-arreglo';
+          const txtDiv = document.createElement('div');
+          txtDiv.className = 'item-arreglo-texto';
+          const nombreSpan2 = document.createElement('span');
+          nombreSpan2.className = 'item-arreglo-nombre';
+          nombreSpan2.textContent = a.nombre;
+          txtDiv.appendChild(nombreSpan2);
+          if (a.nota) {
+            const notaSpan2 = document.createElement('span');
+            notaSpan2.className = 'item-arreglo-nota';
+            notaSpan2.textContent = a.nota;
+            txtDiv.appendChild(notaSpan2);
+          }
+          const precioSpan = document.createElement('span');
+          precioSpan.className = 'item-arreglo-precio';
+          precioSpan.textContent = money(a.precio);
+          item.append(txtDiv, precioSpan);
+          listaArreglosDiv.appendChild(item);
+        });
+        div.appendChild(listaArreglosDiv);
+      } else {
+        const vacioDiv = document.createElement('div');
+        vacioDiv.style.padding = '10px 14px';
+        vacioDiv.style.fontSize = '0.85rem';
+        vacioDiv.style.fontStyle = 'italic';
+        vacioDiv.style.color = 'var(--muted)';
+        vacioDiv.textContent = 'Sin arreglos asignados';
+        div.appendChild(vacioDiv);
+      }
+
+      contenedorSeleccionadas.appendChild(div);
+    });
+    calcularTotalYFechas();
+  }
+
+  function refreshPrendaSelects(){
+    document.querySelectorAll('.empleado-select').forEach(sel => {
+      const cur = sel.value;
+      sel.innerHTML = '';
+      const opt0 = document.createElement('option');
+      opt0.value = ''; opt0.textContent = 'Sin asignar';
+      sel.appendChild(opt0);
+      empleados.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.id;
+        opt.textContent = e.nombre || '(sin nombre)';
+        sel.appendChild(opt);
+      });
+      sel.value = cur;
+      if (sel.value !== cur) sel.value = '';
+    });
+  }
+
+  let prendaEditandoIndex = -1;
+
+  function abrirModalDetalles(index) {
+    prendaEditandoIndex = index;
+    const p = state.prendas[index];
+    $('#modal-titulo').textContent = p.nombre;
+    $('#modal-nota').value = p.nota || '';
+    inputBuscarArreglo.value = '';
+    ocultarSugerencias();
+
+    const preview = $('#preview-foto');
+    const btnBorrarFoto = $('#btn-borrar-foto');
+    if (p.foto) {
+      preview.src = p.foto;
+      preview.classList.add('activa');
+      btnBorrarFoto.style.display = 'block';
+    } else {
+      preview.src = '';
+      preview.classList.remove('activa');
+      btnBorrarFoto.style.display = 'none';
+    }
+
+    if (p.arreglos.length === 0) {
+      p.arreglos = CATALOGO.map(c => ({ ...c, check: false, nota: '' }));
+      save();
+    }
+    renderModalItems();
+    $('#modal-detalles').classList.add('activo');
+  }
+
+  function obtenerNombresCatalogo() {
+    const p = state.prendas[prendaEditandoIndex];
+    const mapa = new Map();
+    ARREGLOS_NOMBRES.forEach(n => {
+      const k = norm(n);
+      if (!mapa.has(k)) mapa.set(k, n);
+    });
+    if (p && Array.isArray(p.arreglos)) {
+      p.arreglos.forEach(a => {
+        const k = norm(a.nombre);
+        if (k && !mapa.has(k)) mapa.set(k, a.nombre);
+      });
+    }
+    return Array.from(mapa.values());
+  }
+
+  function ocultarSugerencias() {
+    sugerenciasPanel.classList.remove('activa');
+    sugerenciasPanel.innerHTML = '';
+  }
+
+  function renderSugerencias() {
+    const q = norm(inputBuscarArreglo.value);
+    if (!q) { ocultarSugerencias(); return; }
+    const p = state.prendas[prendaEditandoIndex];
+    if (!p) return;
+
+    const nombres = obtenerNombresCatalogo();
+    const coincidencias = nombres
+      .map(nombre => {
+        const nn = norm(nombre);
+        const idx = nn.indexOf(q);
+        return { nombre, nn, idx };
+      })
+      .filter(x => x.idx !== -1)
+      .sort((a, b) => {
+        const aStart = a.nn.startsWith(q) ? 0 : 1;
+        const bStart = b.nn.startsWith(q) ? 0 : 1;
+        if (aStart !== bStart) return aStart - bStart;
+        if (a.idx !== b.idx) return a.idx - b.idx;
+        return a.nombre.localeCompare(b.nombre, 'es');
+      })
+      .slice(0, 12);
+
+    sugerenciasPanel.innerHTML = '';
+
+    if (coincidencias.length === 0) {
+      const vacio = document.createElement('div');
+      vacio.className = 'sugerencias-vacio';
+      vacio.textContent = 'Sin coincidencias. Tocá abajo para agregarlo como arreglo nuevo.';
+      sugerenciasPanel.appendChild(vacio);
+    } else {
+      coincidencias.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sugerencia-item';
+        const txt = document.createElement('span');
+        txt.textContent = item.nombre;
+        const yaEsta = p.arreglos.find(a => norm(a.nombre) === norm(item.nombre));
+        const tag = document.createElement('span');
+        tag.className = 'tag-ok';
+        tag.textContent = yaEsta && yaEsta.check ? '✓ Activado' : (yaEsta ? 'Marcar' : '+ Sumar');
+        btn.append(txt, tag);
+        btn.addEventListener('click', () => seleccionarSugerencia(item.nombre));
+        sugerenciasPanel.appendChild(btn);
+      });
+    }
+
+    const yaExisteExacto = nombres.some(n => norm(n) === q);
+    if (!yaExisteExacto) {
+      const btnNuevo = document.createElement('button');
+      btnNuevo.type = 'button';
+      btnNuevo.className = 'sugerencia-item nueva';
+      btnNuevo.textContent = `+ Agregar "${inputBuscarArreglo.value.trim()}"`;
+      btnNuevo.addEventListener('click', () => seleccionarSugerencia(inputBuscarArreglo.value.trim()));
+      sugerenciasPanel.appendChild(btnNuevo);
+    }
+    sugerenciasPanel.classList.add('activa');
+  }
+
+  function seleccionarSugerencia(nombre) {
+    const p = state.prendas[prendaEditandoIndex];
+    if (!p || !nombre) return;
+    let target = p.arreglos.find(a => norm(a.nombre) === norm(nombre));
+    if (!target) {
+      target = { id: uid(), nombre, precio: 0, check: true, nota: '' };
+      p.arreglos.push(target);
+    } else {
+      target.check = true;
+    }
+    save();
+    renderModalItems();
+    ocultarSugerencias();
+    inputBuscarArreglo.value = '';
+
+    const idx = p.arreglos.indexOf(target);
+    const cont = modalItemsContainer.children[idx];
+    if (cont) {
+      cont.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      cont.classList.add('resaltado');
+      setTimeout(() => cont.classList.remove('resaltado'), 1500);
+      const precioInput = cont.querySelector('.edit-precio');
+      if (precioInput) {
+        setTimeout(() => {
+          precioInput.focus();
+          precioInput.select();
+        }, 280);
+      }
+    }
+  }
+
+  inputBuscarArreglo.addEventListener('input', renderSugerencias);
+  inputBuscarArreglo.addEventListener('focus', () => {
+    if (inputBuscarArreglo.value.trim()) renderSugerencias();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.buscador-arreglo-wrap')) ocultarSugerencias();
+  });
+
+  function renderModalItems() {
+    const p = state.prendas[prendaEditandoIndex];
+    modalItemsContainer.innerHTML = '';
+    p.arreglos.forEach((a, i) => {
+      const container = document.createElement('div');
+      container.className = 'modal-item-container';
+      const filaSuperior = document.createElement('div');
+      filaSuperior.className = 'modal-item-fila-superior';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = a.check;
+      chk.addEventListener('change', (e) => {
+        a.check = e.target.checked;
+        save();
+        calcularTotalYFechas();
+      });
+      const iNombre = document.createElement('input');
+      iNombre.type = 'text';
+      iNombre.className = 'edit-nombre';
+      iNombre.value = a.nombre;
+      iNombre.addEventListener('input', (e) => { a.nombre = e.target.value; save(); });
+      filaSuperior.append(chk, iNombre);
+
+      const filaInferior = document.createElement('div');
+      filaInferior.className = 'modal-item-fila-inferior';
+      const iPrecio = document.createElement('input');
+      iPrecio.type = 'text';
+      iPrecio.className = 'edit-precio';
+      iPrecio.inputMode = 'decimal';
+      iPrecio.placeholder = '0';
+      iPrecio.value = a.precio ? a.precio : '';
+      iPrecio.addEventListener('input', (e) => {
+        a.precio = parsePrecio(e.target.value);
+        save();
+        calcularTotalYFechas();
+      });
+      const btnNota = document.createElement('button');
+      btnNota.type = 'button';
+      btnNota.className = 'btn-nota-item' + (a.nota ? ' tiene-nota' : '');
+      btnNota.innerHTML = '✏️';
+      const subVentana = document.createElement('div');
+      subVentana.className = 'sub-ventana' + (a.nota ? ' activa' : '');
+      const iNota = document.createElement('input');
+      iNota.type = 'text';
+      iNota.placeholder = 'Ej: Trajo 100cm, dejar en 90cm...';
+      iNota.value = a.nota;
+      iNota.addEventListener('input', (e) => {
+        a.nota = e.target.value;
+        btnNota.className = 'btn-nota-item' + (a.nota ? ' tiene-nota' : '');
+        save();
+      });
+      subVentana.appendChild(iNota);
+      btnNota.addEventListener('click', () => {
+        subVentana.classList.toggle('activa');
+        if (subVentana.classList.contains('activa')) iNota.focus();
+      });
+      filaInferior.append(iPrecio, btnNota);
+      container.append(filaSuperior, filaInferior, subVentana);
+      modalItemsContainer.appendChild(container);
+    });
+  }
+
+  $('#btn-add-item').addEventListener('click', () => {
+    const p = state.prendas[prendaEditandoIndex];
+    p.arreglos.push({ id: uid(), nombre: 'Nuevo arreglo...', precio: 0, check: true, nota: '' });
+    save();
+    renderModalItems();
+    modalItemsContainer.scrollTop = modalItemsContainer.scrollHeight;
+  });
+
+  $('#btn-foto').addEventListener('click', () => $('#input-foto').click());
+  $('#input-foto').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 600;
+        const scaleSize = MAX_WIDTH / img.width;
+        canvas.width = MAX_WIDTH;
+        canvas.height = img.height * scaleSize;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const base64 = canvas.toDataURL('image/jpeg', 0.6);
+        const p = state.prendas[prendaEditandoIndex];
+        p.foto = base64;
+        save();
+        const preview = $('#preview-foto');
+        preview.src = base64;
+        preview.classList.add('activa');
+        $('#btn-borrar-foto').style.display = 'block';
+        renderSeleccionadas();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  $('#btn-borrar-foto').addEventListener('click', () => {
+    const p = state.prendas[prendaEditandoIndex];
+    p.foto = null;
+    save();
+    const preview = $('#preview-foto');
+    preview.src = '';
+    preview.classList.remove('activa');
+    $('#btn-borrar-foto').style.display = 'none';
+    renderSeleccionadas();
+  });
+
+  function cerrarModal() {
+    $('#modal-detalles').classList.remove('activo');
+    ocultarSugerencias();
+    prendaEditandoIndex = -1;
+    renderSeleccionadas();
+  }
+  $('#modal-cerrar').addEventListener('click', cerrarModal);
+  $('#modal-guardar').addEventListener('click', () => {
+    if (prendaEditandoIndex !== -1) {
+      const p = state.prendas[prendaEditandoIndex];
+      p.nota = $('#modal-nota').value.trim();
+      save();
+      toast('Cambios guardados ✓');
+    }
+    cerrarModal();
+  });
+  $('#modal-detalles').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-detalles') cerrarModal();
+  });
+
+  function calcularTotalYFechas() {
+    let total = 0;
+    state.prendas.forEach(p => {
+      p.arreglos.forEach(a => { if (a.check) total += Number(a.precio) || 0; });
+    });
+    elTotal.textContent = money(total);
+    const adelanto = parsePrecio(elAdelanto.value);
+    const saldo = total - adelanto;
+    elSaldo.textContent = money(saldo);
+    elSaldo.style.color = saldo < 0 ? 'var(--danger)' : 'var(--accent)';
+  }
+
+  if (!state.fechaIngreso) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    state.fechaIngreso = now.toISOString().slice(0, 16);
+  }
+  elTitulo.value  = state.titulo;
+  elCliente.value = state.cliente;
+  elCelular.value = state.celular;
+  elFechaIngreso.value = state.fechaIngreso;
+  elFechaRetiro.value = state.fechaRetiro;
+  elLocal.value = state.local;
+  elAdelanto.value = state.adelanto ? state.adelanto : '';
+  updateCodigoOrdenUI();
+
+  elTitulo.addEventListener('input',  () => { state.titulo  = elTitulo.value;  save(); });
+  elCliente.addEventListener('input', () => { state.cliente = elCliente.value; save(); });
+  elCelular.addEventListener('input', () => { state.celular = elCelular.value; save(); });
+  elFechaIngreso.addEventListener('change', () => {
+    state.fechaIngreso = elFechaIngreso.value;
+    updateCodigoOrdenUI();
+    save();
+  });
+  elFechaRetiro.addEventListener('change', () => { state.fechaRetiro = elFechaRetiro.value; save(); });
+  elLocal.addEventListener('input', () => { state.local = elLocal.value; save(); });
+  elAdelanto.addEventListener('input', (e) => {
+    state.adelanto = parsePrecio(e.target.value);
+    save();
+    calcularTotalYFechas();
+  });
+
+  let historialFiltro = 'todos';
+  function abrirHistorial(){
+    renderHistorial();
+    $('#modal-historial').classList.add('activo');
+  }
+  function cerrarHistorial(){
+    $('#modal-historial').classList.remove('activo');
+  }
+
+  function setOrderStatus(orderId, nuevoEstado) {
+    const entry = historial.find(x => x.id === orderId);
+    if (!entry) return;
+
+    const aplicar = (o) => {
+      o.estado = nuevoEstado;
+
+      if (nuevoEstado === 'entregado') {
+        o.entregado = true;
+        if (!o.fechaEntrega) o.fechaEntrega = ahoraLocalISO();
+      } else {
+        o.entregado = false;
+        o.fechaEntrega = '';
+      }
+
+      if (nuevoEstado === 'entregado' || nuevoEstado === 'avisar') {
+        (o.prendas || []).forEach(p => {
+          if (p.status !== 'terminado') {
+            p.status = 'terminado';
+            if (!p.fechaTerminado) p.fechaTerminado = ahoraLocalISO();
+          }
+        });
+      }
+
+      if (nuevoEstado === 'proceso') {
+        (o.prendas || []).forEach(p => {
+          if (p.status === 'asignado') {
+            p.status = 'proceso';
+          }
+        });
+      }
+    };
+
+    aplicar(entry);
+    if (state.id === orderId) aplicar(state);
+
+    save();
+    persist();
+    renderHistorial();
+    toast('Estado: ' + ORDER_STATUS_LABEL[nuevoEstado] + ' ✓');
+  }
+
+  function renderHistorial(){
+    historialLista.innerHTML = '';
+    let filtered = [...historial];
+    if (historialFiltro === 'hoy') filtered = filtered.filter(h => esDeHoy(h.fechaIngreso));
+    else if (historialFiltro === 'pendientes') filtered = filtered.filter(h => !isOrdenTerminada(h) && !h.entregado);
+    else if (historialFiltro === 'terminados') filtered = filtered.filter(h => h.estado === 'avisar' || h.estado === 'terminado');
+    else if (historialFiltro === 'entregados') filtered = filtered.filter(h => h.entregado || h.estado === 'entregado');
+    else if (historialFiltro === 'pagados') filtered = filtered.filter(h => h.pagado);
+    else if (historialFiltro === 'sin-entregar') filtered = filtered.filter(h => !h.entregado && h.estado !== 'entregado');
+    filtered.sort((a, b) => (b.fechaIngreso || '').localeCompare(a.fechaIngreso || ''));
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'hist-empty';
+      empty.textContent = historialFiltro === 'hoy' ? 'Sin trabajos hoy.' : 'Sin trabajos guardados.';
+      historialLista.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(h => {
+      const item = document.createElement('div');
+      const terminado = isOrdenTerminada(h);
+      item.className = 'hist-item' + (terminado ? ' terminado' : '') + (h.id === state.id ? ' actual' : '');
+      const total = getTotalOrder(h);
+      const cantPrendas = (h.prendas || []).length;
+      const termPrendas = (h.prendas || []).filter(p => p.status === 'terminado').length;
+      const time = (h.fechaIngreso || '').split('T')[1] || '';
+      const fecha = (h.fechaIngreso || '').split('T')[0] || '';
+      const cod = codigoOrden(h.fechaIngreso);
+
+      const estadoActual = ORDER_STATUS.includes(h.estado) ? h.estado : 'recibido';
+
+      const pillsHtml = [];
+      if (h.entregado) pillsHtml.push(
+        `<span class="hist-estado-pill entregado">✓ Entregado${h.fechaEntrega ? ' · ' + formatearFechaCorta(h.fechaEntrega.slice(0,10)) : ''}</span>`
+      );
+      if (h.pagado) pillsHtml.push(
+        `<span class="hist-estado-pill pagado">✓ Pagado${h.fechaPago ? ' · ' + formatearFechaCorta(h.fechaPago.slice(0,10)) : ''}</span>`
+      );
+
+      const main = document.createElement('div');
+      main.className = 'hist-main';
+      main.innerHTML = `
+        <div class="hist-line1">
+          <div class="left">
+            <span class="dot"></span>
+            <span class="hist-cliente">${escapeHtml(h.cliente || 'Sin nombre')}</span>
+            <span class="order-code" title="${escapeHtml(formatearFecha(h.fechaIngreso))}">#${cod}</span>
+          </div>
+          <span class="hist-total">${money(total)}</span>
+        </div>
+        <div class="hist-line2">
+          <span class="hist-meta">${fecha ? fecha.split('-').reverse().join('/') : '--'} ${time.slice(0,5)} · ${cantPrendas} prenda${cantPrendas!==1?'s':''}${cantPrendas ? ` (${termPrendas} term)` : ''}</span>
+          <span class="hist-estado-pill ${estadoActual}">${ORDER_STATUS_LABEL[estadoActual]}</span>
+        </div>
+        ${pillsHtml.length > 0 ? `<div class="hist-pills">${pillsHtml.join('')}</div>` : ''}
+      `;
+
+      if (cantPrendas > 0) {
+        const resumen = document.createElement('div');
+        resumen.className = 'hist-prendas-resumen';
+        h.prendas.forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'hist-prenda-row';
+          const left = document.createElement('div');
+          left.className = 'hist-prenda-left';
+          const nom = document.createElement('span');
+          nom.className = 'hist-prenda-nombre';
+          nom.textContent = p.nombre;
+          nom.title = p.nombre;
+          left.appendChild(nom);
+
+          const emp = empleados.find(e => e.id === p.empleadoId);
+          const empSpan = document.createElement('span');
+          empSpan.className = 'hist-prenda-emp' + (emp ? ' con-emp' : '');
+          empSpan.textContent = emp ? `👷 ${emp.nombre || 'Sin nombre'}` : 'Sin asignar';
+          left.appendChild(empSpan);
+
+          const st = VALID_STATUS.includes(p.status) ? p.status : 'asignado';
+          const stSpan = document.createElement('span');
+          stSpan.className = 'hist-prenda-estado ' + st;
+          stSpan.textContent = STATUS_LABEL[st];
+
+          row.append(left, stSpan);
+          resumen.appendChild(row);
+        });
+        main.appendChild(resumen);
+      }
+
+      main.addEventListener('click', () => { cargarEnEditor(h.id); cerrarHistorial(); });
+
+      const actions = document.createElement('div');
+      actions.className = 'hist-actions';
+
+      ORDER_STATUS.forEach(st => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'status-btn ' + st + (estadoActual === st ? ' activo' : '');
+        b.textContent = ORDER_STATUS_LABEL[st];
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setOrderStatus(h.id, st);
+        });
+        actions.appendChild(b);
+      });
+
+      const btnDelete = document.createElement('button');
+      btnDelete.type = 'button';
+      btnDelete.className = 'delete';
+      btnDelete.textContent = '🗑';
+      btnDelete.title = 'Eliminar';
+      btnDelete.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!confirm(`¿Eliminar el trabajo de ${h.cliente || 'sin nombre'}?`)) return;
+        const idx = historial.findIndex(x => x.id === h.id);
+        if (idx !== -1) historial.splice(idx, 1);
+        if (state.id === h.id) crearNuevoEstado();
+        save();
+        persist();
+        renderHistorial();
+      });
+
+      actions.appendChild(btnDelete);
+      item.append(main, actions);
+      historialLista.appendChild(item);
+    });
+  }
+  $('#historial').addEventListener('click', abrirHistorial);
+  $('#historial-cerrar').addEventListener('click', cerrarHistorial);
+  $('#modal-historial').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-historial') cerrarHistorial();
+  });
+  historialFiltros.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-filtro]');
+    if (!btn) return;
+    historialFiltro = btn.dataset.filtro;
+    historialFiltros.querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.filtro === historialFiltro));
+    renderHistorial();
+  });
+
+  /* ---------- EMPLEADOS Y RANGOS ---------- */
+  let empleadosFiltroFecha = '';
+  let empleadosFiltroMes = '';
+  let empRango = 'dia';
+  let empDetallesAbiertos = {};
+  let empMesDiaSeleccionado = {};
+
+  let empDetalleId = '';
+  let empDetRango = 'dia';
+
+  function getDiasSetForRango(rango, fechaStr, mesStr){
+    if (rango === 'dia') {
+      const f = fechaStr || hoyStr();
+      return new Set([f]);
+    }
+    if (rango === '7' || rango === '15' || rango === '30') {
+      const n = Number(rango);
+      const set = new Set();
+      const hoy = new Date();
+      for (let i = 0; i < n; i++) {
+        const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i);
+        set.add(fechaLocalISO(d));
+      }
+      return set;
+    }
+    if (rango === 'mes') {
+      const mes = mesStr || hoyStr().slice(0,7);
+      const [y, m] = mes.split('-').map(Number);
+      const ultimo = new Date(y, m, 0).getDate();
+      const set = new Set();
+      for (let d = 1; d <= ultimo; d++) {
+        set.add(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+      }
+      return set;
+    }
+    return null;
+  }
+
+  function getDiasSetRango(){
+    return getDiasSetForRango(empRango, empleadosFiltroFecha, empleadosFiltroMes);
+  }
+
+  function computeEmpleado(emp, orders, diasSet){
+    let prendas = [];
+    let facturado = 0;
+    const dias = {};
+    orders.forEach(o => {
+      if (empSoloTerm.checked && !isOrdenTerminada(o)) return;
+      (o.prendas || []).forEach(p => {
+        if (p.empleadoId !== emp.id) return;
+        const st = VALID_STATUS.includes(p.status) ? p.status : 'asignado';
+        if (empSoloTermPrendas.checked && st !== 'terminado') return;
+        const fecha = getFechaImputacion(o, p);
+        if (diasSet && !diasSet.has(fecha)) return;
+        const t = getTotalPrenda(p);
+        facturado += t;
+        const item = { order: o, prenda: p, total: t, fecha };
+        prendas.push(item);
+        if (!dias[fecha]) dias[fecha] = { prendas: [], total: 0 };
+        dias[fecha].prendas.push(item);
+        dias[fecha].total += t;
+      });
+    });
+    const pct = Number(emp.pct) || 0;
+    const pago = facturado * pct / 100;
+    const diasLaburados = Object.keys(dias).sort();
+    const prendasTerminadas = prendas.filter(x => x.prenda.status === 'terminado').length;
+    const prendasProceso = prendas.filter(x => x.prenda.status === 'proceso').length;
+    const prendasAsignadas = prendas.length - prendasTerminadas - prendasProceso;
+    const eficienciaPct = prendas.length ? Math.round(prendasTerminadas / prendas.length * 100) : 0;
+    return {
+      prendas, facturado, pago, pct, dias, diasLaburados,
+      prendasTerminadas, prendasProceso, prendasAsignadas, eficienciaPct
+    };
+  }
+
+  function moverEmpleado(idx, delta) {
+    const nuevoIdx = idx + delta;
+    if (nuevoIdx < 0 || nuevoIdx >= empleados.length) return;
+    const tmp = empleados[idx];
+    empleados[idx] = empleados[nuevoIdx];
+    empleados[nuevoIdx] = tmp;
+    saveEmpleados();
+    renderEmpleadosModal();
+    refreshPrendaSelects();
+  }
+
+  function abrirEmpleados(){
+    if (!empleadosFiltroFecha) empleadosFiltroFecha = hoyStr();
+    if (!empleadosFiltroMes) empleadosFiltroMes = hoyStr().slice(0,7);
+    empDetallesAbiertos = {};
+    renderEmpleadosModal();
+    $('#modal-empleados').classList.add('activo');
+  }
+  function cerrarEmpleados(){
+    $('#modal-empleados').classList.remove('activo');
+    cerrarDetalleEmpleado();
+    refreshPrendaSelects();
+    renderSeleccionadas();
+  }
+
+  function renderEmpleadosModal(){
+    if (!empleadosFiltroFecha) empleadosFiltroFecha = hoyStr();
+    if (!empleadosFiltroMes) empleadosFiltroMes = hoyStr().slice(0,7);
+    empFecha.value = empleadosFiltroFecha;
+    empMes.value = empleadosFiltroMes;
+    empFechaWrap.style.display = (empRango === 'dia') ? 'flex' : 'none';
+    empMesWrap.style.display = (empRango === 'mes') ? 'flex' : 'none';
+    empRangoTabs.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('activo', b.dataset.rango === empRango);
+    });
+
+    const diasSet = getDiasSetRango();
+
+    if (empRango === 'dia') {
+      empRangoInfo.textContent = `Día: ${formatearFechaCorta(empleadosFiltroFecha)}`;
+    } else if (empRango === '7' || empRango === '15' || empRango === '30') {
+      const arr = Array.from(diasSet).sort();
+      empRangoInfo.textContent = `Últimos ${empRango} días (${formatearFechaCorta(arr[0])} al ${formatearFechaCorta(arr[arr.length-1])})`;
+    } else if (empRango === 'mes') {
+      const arr = Array.from(diasSet).sort();
+      empRangoInfo.textContent = `Mes ${empleadosFiltroMes} (${arr.length} días)`;
+    } else {
+      empRangoInfo.textContent = 'Todo el historial';
+    }
+
+    empLista.innerHTML = '';
+    let totalPagar = 0;
+
+    if (empleados.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'hist-empty';
+      empty.textContent = 'No hay empleados. Agregá uno abajo.';
+      empLista.appendChild(empty);
+      empTotal.textContent = 'Total a pagar: $ 0';
+      return;
+    }
+
+    empleados.forEach((emp, empIdx) => {
+      const calc = computeEmpleado(emp, historial, diasSet);
+      totalPagar += calc.pago;
+
+      const item = document.createElement('div');
+      item.className = 'emp-item emp-card-clickable';
+
+      const row1 = document.createElement('div');
+      row1.className = 'emp-row1';
+
+      const nameIn = document.createElement('input');
+      nameIn.type = 'text';
+      nameIn.className = 'emp-name';
+      nameIn.value = emp.nombre;
+      nameIn.placeholder = 'Nombre';
+      nameIn.addEventListener('input', () => {
+        emp.nombre = nameIn.value;
+        saveEmpleados();
+        refreshPrendaSelects();
+      });
+
+      const pctWrap = document.createElement('div');
+      pctWrap.className = 'emp-pct-wrap';
+      const pctIn = document.createElement('input');
+      pctIn.type = 'number';
+      pctIn.className = 'emp-pct';
+      pctIn.value = emp.pct;
+      pctIn.min = 0; pctIn.max = 100; pctIn.step = 1;
+      const pctLbl = document.createElement('span');
+      pctLbl.textContent = '%';
+      pctWrap.append(pctIn, pctLbl);
+
+      const moveWrap = document.createElement('div');
+      moveWrap.className = 'emp-move-wrap';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'emp-move';
+      upBtn.textContent = '↑';
+      upBtn.title = 'Subir';
+      upBtn.setAttribute('aria-label', 'Subir empleado');
+      upBtn.disabled = empIdx === 0;
+      upBtn.addEventListener('click', () => moverEmpleado(empIdx, -1));
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'emp-move';
+      downBtn.textContent = '↓';
+      downBtn.title = 'Bajar';
+      downBtn.setAttribute('aria-label', 'Bajar empleado');
+      downBtn.disabled = empIdx === empleados.length - 1;
+      downBtn.addEventListener('click', () => moverEmpleado(empIdx, 1));
+
+      moveWrap.append(upBtn, downBtn);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'emp-del';
+      del.textContent = '🗑';
+      del.title = 'Eliminar empleado';
+      del.addEventListener('click', () => {
+        if (!confirm(`¿Eliminar a ${emp.nombre || 'sin nombre'}? Se le quitará la asignación a sus prendas.`)) return;
+        empleados = empleados.filter(e => e.id !== emp.id);
+        historial.forEach(o => (o.prendas || []).forEach(p => {
+          if (p.empleadoId === emp.id) p.empleadoId = '';
+        }));
+        (state.prendas || []).forEach(p => {
+          if (p.empleadoId === emp.id) p.empleadoId = '';
+        });
+        saveEmpleados();
+        persist();
+        if (empDetalleId === emp.id) cerrarDetalleEmpleado();
+        renderEmpleadosModal();
+        refreshPrendaSelects();
+      });
+
+      row1.append(nameIn, pctWrap, moveWrap, del);
+      item.appendChild(row1);
+
+      pctIn.addEventListener('change', () => {
+        emp.pct = Math.max(0, Math.min(100, Number(pctIn.value) || 0));
+        saveEmpleados();
+        renderEmpleadosModal();
+      });
+      pctIn.addEventListener('input', () => {
+        emp.pct = Math.max(0, Math.min(100, Number(pctIn.value) || 0));
+        saveEmpleados();
+      });
+
+      const pct = Number(emp.pct) || 0;
+
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('input, button, select, textarea, summary, details, a')) return;
+        abrirDetalleEmpleado(emp.id);
+      });
+
+      if (empRango === 'dia') {
+        const resumen = document.createElement('div');
+        resumen.className = 'emp-resumen';
+        resumen.innerHTML = `<strong>${calc.prendas.length}</strong> prenda${calc.prendas.length!==1?'s':''} · ` +
+          `$${nf.format(calc.facturado)} facturado · ` +
+          `<span class="emp-pago">Pago: $${nf.format(calc.pago)}</span>` +
+          ` <span class="emp-ver-ficha">Ver ficha ›</span>`;
+        item.appendChild(resumen);
+
+        if (calc.prendas.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'emp-prendas';
+          calc.prendas.forEach(x => {
+            const li = document.createElement('li');
+            const st = VALID_STATUS.includes(x.prenda.status) ? x.prenda.status : 'asignado';
+            const arreglosTxt = (x.prenda.arreglos || []).filter(a => a.check)
+              .map(a => `${a.nombre} $${nf.format(a.precio)}`).join(', ');
+            li.innerHTML = `<strong>${escapeHtml(x.prenda.nombre)}</strong> — $${nf.format(x.total)} ` +
+              `<span class="estado-pill ${st}">${STATUS_LABEL[st]}</span><br>` +
+              `<small>#${codigoOrden(x.order.fechaIngreso)} · ${escapeHtml(x.order.cliente || '-')} · ${escapeHtml(arreglosTxt || 'sin arreglos')}</small>`;
+            ul.appendChild(li);
+          });
+          item.appendChild(ul);
+        } else {
+          const vacio = document.createElement('div');
+          vacio.className = 'emp-no-laburo';
+          vacio.textContent = 'Sin prendas asignadas este día.';
+          item.appendChild(vacio);
+        }
+      }
+
+      if (empRango === '7' || empRango === '15' || empRango === '30') {
+        const nDias = Number(empRango);
+        const diasLab = calc.diasLaburados.slice().reverse();
+        const diasSin = Array.from(diasSet).filter(f => !calc.dias[f]).sort();
+
+        const resumen = document.createElement('div');
+        resumen.className = 'emp-resumen';
+        resumen.innerHTML = `<strong>${diasLab.length}</strong> día${diasLab.length!==1?'s':''} laburado${diasLab.length!==1?'s':''} de ${nDias} · ` +
+          `${calc.prendas.length} prenda${calc.prendas.length!==1?'s':''} · ` +
+          `$${nf.format(calc.facturado)} facturado · ` +
+          `<span class="emp-pago">Pago: $${nf.format(calc.pago)}</span>` +
+          ` <span class="emp-ver-ficha">Ver ficha ›</span>`;
+        item.appendChild(resumen);
+
+        const details = document.createElement('details');
+        details.className = 'emp-details';
+        details.open = !!empDetallesAbiertos[emp.id];
+        details.addEventListener('toggle', () => { empDetallesAbiertos[emp.id] = details.open; });
+        const summary = document.createElement('summary');
+        summary.textContent = `Ver detalle por día (${diasLab.length} con trabajo · ${diasSin.length} sin trabajo)`;
+        details.appendChild(summary);
+
+        if (diasLab.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'emp-dias-lista';
+          diasLab.forEach(fecha => {
+            const d = calc.dias[fecha];
+            const pagoDia = d.total * pct / 100;
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="dia-fecha">${formatearFechaCorta(fecha)} · ${d.prendas.length} prenda${d.prendas.length!==1?'s':''}</span>` +
+              `<span class="dia-pago">$${nf.format(d.total)} · Pago $${nf.format(pagoDia)}</span>`;
+            ul.appendChild(li);
+          });
+          details.appendChild(ul);
+        } else {
+          const vacio = document.createElement('div');
+          vacio.className = 'emp-no-laburo';
+          vacio.textContent = 'Sin trabajo en este período.';
+          details.appendChild(vacio);
+        }
+
+        if (diasSin.length > 0) {
+          const sinDiv = document.createElement('div');
+          sinDiv.className = 'emp-no-laburo';
+          sinDiv.textContent = 'Días sin trabajo: ' + diasSin.map(f => formatearFechaCorta(f)).join(', ');
+          details.appendChild(sinDiv);
+        }
+
+        item.appendChild(details);
+      }
+
+      if (empRango === 'mes') {
+        const mes = empleadosFiltroMes || hoyStr().slice(0,7);
+        const [y, m] = mes.split('-').map(Number);
+        const ultimoDia = new Date(y, m, 0).getDate();
+        const hoyISO = hoyStr();
+        const diasDelMes = Array.from(diasSet).sort();
+        const diasLab = calc.diasLaburados.slice();
+        const diasTranscurridos = diasDelMes.filter(f => f <= hoyISO);
+        const diasSinTrabajo = diasTranscurridos.filter(f => !calc.dias[f]);
+        const diasFuturos = diasDelMes.filter(f => f > hoyISO);
+
+        const resumen = document.createElement('div');
+        resumen.className = 'emp-resumen';
+        resumen.innerHTML = `<strong>${diasLab.length}</strong> día${diasLab.length!==1?'s':''} laburado${diasLab.length!==1?'s':''} de ${diasTranscurridos.length} · ` +
+          `${diasSinTrabajo.length} sin trabajo · ` +
+          `${calc.prendas.length} prenda${calc.prendas.length!==1?'s':''} · ` +
+          `$${nf.format(calc.facturado)} facturado · ` +
+          `<span class="emp-pago">Pago: $${nf.format(calc.pago)}</span>` +
+          ` <span class="emp-ver-ficha">Ver ficha ›</span>`;
+        item.appendChild(resumen);
+
+        const details = document.createElement('details');
+        details.className = 'emp-details';
+        details.open = !!empDetallesAbiertos[emp.id];
+        details.addEventListener('toggle', () => { empDetallesAbiertos[emp.id] = details.open; });
+        const summary = document.createElement('summary');
+        summary.textContent = 'Ver calendario y detalle del mes';
+        details.appendChild(summary);
+
+        let fechaSel = empMesDiaSeleccionado[emp.id];
+        if (!fechaSel || !calc.dias[fechaSel]) {
+          fechaSel = diasLab.length ? diasLab[diasLab.length - 1] : '';
+          empMesDiaSeleccionado[emp.id] = fechaSel;
+        }
+
+        const calWrap = document.createElement('div');
+        calWrap.className = 'emp-cal-wrap';
+
+        const grid = document.createElement('div');
+        grid.className = 'emp-cal-grid';
+        ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(d => {
+          const h = document.createElement('div');
+          h.className = 'emp-cal-head';
+          h.textContent = d;
+          grid.appendChild(h);
+        });
+
+        const primerDia = new Date(y, m - 1, 1).getDay();
+        for (let i = 0; i < primerDia; i++) {
+          const v = document.createElement('div');
+          v.className = 'emp-cal-day vacio';
+          grid.appendChild(v);
+        }
+
+        for (let day = 1; day <= ultimoDia; day++) {
+          const fechaStr = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+          const tiene = !!calc.dias[fechaStr];
+          const esFuturo = fechaStr > hoyISO;
+          const esSeleccionado = fechaSel === fechaStr;
+
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emp-cal-day' +
+            (tiene ? ' laburado' : '') +
+            (esFuturo ? ' futuro' : '') +
+            (esSeleccionado ? ' seleccionado' : '');
+          b.innerHTML = `<span class="cal-num">${day}</span>` +
+            (tiene ? `<span class="cal-badge">${calc.dias[fechaStr].prendas.length}p</span>` : '');
+          b.title = tiene
+            ? `${formatearFechaCorta(fechaStr)}: ${calc.dias[fechaStr].prendas.length} prenda(s) — $${nf.format(calc.dias[fechaStr].total)}`
+            : `${formatearFechaCorta(fechaStr)}: sin trabajo`;
+
+          if (tiene) {
+            b.addEventListener('click', () => {
+              const scrollTop = empLista.scrollTop;
+              empMesDiaSeleccionado[emp.id] = fechaStr;
+              empDetallesAbiertos[emp.id] = true;
+              renderEmpleadosModal();
+              empLista.scrollTop = scrollTop;
+            });
+          }
+
+          grid.appendChild(b);
+        }
+
+        calWrap.appendChild(grid);
+        details.appendChild(calWrap);
+
+        if (fechaSel && calc.dias[fechaSel]) {
+          const d = calc.dias[fechaSel];
+          const pagoDia = d.total * pct / 100;
+          const det = document.createElement('div');
+          det.className = 'emp-detalle-dia';
+          det.innerHTML = `<h4>${formatearFechaCorta(fechaSel)} — ${d.prendas.length} prenda${d.prendas.length!==1?'s':''} — $${nf.format(d.total)} — Pago: $${nf.format(pagoDia)}</h4>`;
+          const ul = document.createElement('ul');
+          d.prendas.forEach(x => {
+            const st = VALID_STATUS.includes(x.prenda.status) ? x.prenda.status : 'asignado';
+            const arreglosTxt = (x.prenda.arreglos || []).filter(a => a.check)
+              .map(a => `${a.nombre} $${nf.format(a.precio)}`).join(', ');
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${escapeHtml(x.prenda.nombre)}</strong> — $${nf.format(x.total)} ` +
+              `<span class="estado-pill ${st}">${STATUS_LABEL[st]}</span><br>` +
+              `<small>#${codigoOrden(x.order.fechaIngreso)} · ${escapeHtml(x.order.cliente || '-')} · ${escapeHtml(arreglosTxt || 'sin arreglos')}</small>`;
+            ul.appendChild(li);
+          });
+          det.appendChild(ul);
+          details.appendChild(det);
+        }
+
+        if (diasSinTrabajo.length > 0) {
+          const sinDiv = document.createElement('div');
+          sinDiv.className = 'emp-no-laburo';
+          sinDiv.textContent = 'Días sin trabajo: ' + diasSinTrabajo.map(f => Number(f.slice(8,10))).join(', ');
+          details.appendChild(sinDiv);
+        }
+        if (diasFuturos.length > 0) {
+          const futDiv = document.createElement('div');
+          futDiv.className = 'emp-no-laburo';
+          futDiv.textContent = 'Días futuros: ' + diasFuturos.map(f => Number(f.slice(8,10))).join(', ');
+          details.appendChild(futDiv);
+        }
+
+        item.appendChild(details);
+      }
+
+      if (empRango === 'todo') {
+        const diasLab = calc.diasLaburados.slice().reverse();
+        const resumen = document.createElement('div');
+        resumen.className = 'emp-resumen';
+        resumen.innerHTML = `<strong>${diasLab.length}</strong> día${diasLab.length!==1?'s':''} laburado${diasLab.length!==1?'s':''} · ` +
+          `${calc.prendas.length} prenda${calc.prendas.length!==1?'s':''} · ` +
+          `$${nf.format(calc.facturado)} facturado · ` +
+          `<span class="emp-pago">Pago: $${nf.format(calc.pago)}</span>` +
+          ` <span class="emp-ver-ficha">Ver ficha ›</span>`;
+        item.appendChild(resumen);
+
+        const details = document.createElement('details');
+        details.className = 'emp-details';
+        details.open = !!empDetallesAbiertos[emp.id];
+        details.addEventListener('toggle', () => { empDetallesAbiertos[emp.id] = details.open; });
+        const summary = document.createElement('summary');
+        summary.textContent = `Ver detalle por día (${diasLab.length} día${diasLab.length!==1?'s':''})`;
+        details.appendChild(summary);
+
+        if (diasLab.length > 0) {
+          const ul = document.createElement('ul');
+          ul.className = 'emp-dias-lista';
+          diasLab.forEach(fecha => {
+            const d = calc.dias[fecha];
+            const pagoDia = d.total * pct / 100;
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="dia-fecha">${formatearFechaCorta(fecha)} · ${d.prendas.length} prenda${d.prendas.length!==1?'s':''}</span>` +
+              `<span class="dia-pago">$${nf.format(d.total)} · Pago $${nf.format(pagoDia)}</span>`;
+            ul.appendChild(li);
+          });
+          details.appendChild(ul);
+        } else {
+          const vacio = document.createElement('div');
+          vacio.className = 'emp-no-laburo';
+          vacio.textContent = 'Sin trabajo.';
+          details.appendChild(vacio);
+        }
+
+        item.appendChild(details);
+      }
+
+      empLista.appendChild(item);
+    });
+
+    empTotal.textContent = 'Total a pagar: ' + money(totalPagar);
+  }
+
+  /* ---------- FICHA DETALLE EMPLEADO ---------- */
+  function abrirDetalleEmpleado(id) {
+    empDetalleId = id;
+    empDetRango = 'dia';
+    if (!empleadosFiltroFecha) empleadosFiltroFecha = hoyStr();
+    if (!empleadosFiltroMes) empleadosFiltroMes = hoyStr().slice(0,7);
+    renderEmpDetalle();
+    $('#modal-emp-detalle').classList.add('activo');
+  }
+
+  function cerrarDetalleEmpleado() {
+    $('#modal-emp-detalle').classList.remove('activo');
+    empDetalleId = '';
+  }
+
+  function renderEmpDetalle() {
+    const emp = empleados.find(e => e.id === empDetalleId);
+    if (!emp) { cerrarDetalleEmpleado(); return; }
+
+    $('#emp-det-titulo').textContent = emp.nombre || '(sin nombre)';
+    $('#emp-det-sub').textContent = `Comisión ${emp.pct}% · ${emp.pagos && emp.pagos.length ? emp.pagos.length + ' pago(s) registrado(s)' : 'sin pagos registrados'}`;
+
+    $('#emp-det-rango-tabs').querySelectorAll('button').forEach(b => {
+      b.classList.toggle('activo', b.dataset.rango === empDetRango);
+    });
+
+    const diasSet = getDiasSetForRango(empDetRango, empleadosFiltroFecha, empleadosFiltroMes);
+    const calc = computeEmpleado(emp, historial, diasSet);
+
+    const body = empDetBody;
+    body.innerHTML = '';
+
+    const totalPagos = (emp.pagos || []).reduce((s, p) => s + (Number(p.monto) || 0), 0);
+    const pendiente = calc.pago - totalPagos;
+
+    const kpis = document.createElement('div');
+    kpis.className = 'emp-det-kpis';
+    kpis.innerHTML = `
+      <div class="emp-det-kpi highlight">
+        <div class="k-lbl">Pago período</div>
+        <div class="k-val">${money(calc.pago)}</div>
+        <div class="k-sub">${calc.pct}% de ${money(calc.facturado)}</div>
+      </div>
+      <div class="emp-det-kpi ${pendiente > 0 ? '' : 'highlight'}">
+        <div class="k-lbl">${pendiente > 0 ? 'Pendiente' : 'Al día'}</div>
+        <div class="k-val">${money(Math.abs(pendiente))}</div>
+        <div class="k-sub">${pendiente > 0 ? 'a pagar' : 'a favor'}</div>
+      </div>
+      <div class="emp-det-kpi">
+        <div class="k-lbl">Prendas</div>
+        <div class="k-val">${calc.prendas.length}</div>
+        <div class="k-sub">${calc.prendasTerminadas} term. · ${calc.prendasProceso} proc.</div>
+      </div>
+      <div class="emp-det-kpi">
+        <div class="k-lbl">Días lab.</div>
+        <div class="k-val">${calc.diasLaburados.length}</div>
+        <div class="k-sub">en el período</div>
+      </div>
+    `;
+    body.appendChild(kpis);
+
+    // Pagos
+    const paySec = document.createElement('div');
+    paySec.className = 'emp-det-section';
+    paySec.innerHTML = '<h4>💵 Pagos</h4>';
+
+    const form = document.createElement('div');
+    form.className = 'emp-pago-form';
+    const iFecha = document.createElement('input');
+    iFecha.type = 'date';
+    iFecha.value = hoyStr();
+    const iMonto = document.createElement('input');
+    iMonto.type = 'number';
+    iMonto.placeholder = 'Monto';
+    iMonto.min = '0';
+    const iNota = document.createElement('input');
+    iNota.type = 'text';
+    iNota.placeholder = 'Nota (opcional)';
+    const btnAdd = document.createElement('button');
+    btnAdd.type = 'button';
+    btnAdd.className = 'btn-guardar';
+    btnAdd.textContent = '+';
+    btnAdd.style.cssText = 'padding:8px 14px; font-size:0.9rem;';
+    btnAdd.addEventListener('click', () => {
+      const monto = Number(iMonto.value) || 0;
+      if (monto <= 0) { toast('Ingresá un monto'); return; }
+      if (!emp.pagos) emp.pagos = [];
+      emp.pagos.push({ id: uid(), fecha: iFecha.value || hoyStr(), monto, nota: iNota.value.trim() });
+      saveEmpleados();
+      renderEmpDetalle();
+      renderEmpleadosModal();
+      toast('Pago registrado ✓');
+    });
+    form.append(iFecha, iMonto, iNota, btnAdd);
+    paySec.appendChild(form);
+
+    const pagos = (emp.pagos || []).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    if (pagos.length > 0) {
+      const ul = document.createElement('ul');
+      ul.className = 'emp-pago-list';
+      pagos.forEach(pg => {
+        const li = document.createElement('li');
+        li.className = 'emp-pago-item';
+        const info = document.createElement('div');
+        info.className = 'p-info';
+        info.innerHTML = `<span class="p-fecha">${formatearFechaCorta(pg.fecha)}</span>` +
+          (pg.nota ? `<span class="p-nota">${escapeHtml(pg.nota)}</span>` : '');
+        const monto = document.createElement('span');
+        monto.className = 'p-monto';
+        monto.textContent = money(pg.monto);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'emp-pago-del';
+        del.textContent = '✕';
+        del.addEventListener('click', () => {
+          if (!confirm('¿Eliminar este pago?')) return;
+          emp.pagos = emp.pagos.filter(x => x.id !== pg.id);
+          saveEmpleados();
+          renderEmpDetalle();
+          renderEmpleadosModal();
+        });
+        li.append(info, monto, del);
+        ul.appendChild(li);
+      });
+      paySec.appendChild(ul);
+    } else {
+      const v = document.createElement('div');
+      v.style.cssText = 'font-size:0.82rem; color:var(--muted); font-style:italic;';
+      v.textContent = 'Sin pagos registrados.';
+      paySec.appendChild(v);
+    }
+
+    body.appendChild(paySec);
+
+    // Trabajo por día
+    const daysSec = document.createElement('div');
+    daysSec.className = 'emp-det-section';
+    daysSec.innerHTML = '<h4>📋 Trabajo por día</h4>';
+
+    const diasLab = calc.diasLaburados.slice().reverse();
+    if (diasLab.length === 0) {
+      const v = document.createElement('div');
+      v.style.cssText = 'font-size:0.82rem; color:var(--muted); font-style:italic;';
+      v.textContent = 'Sin trabajo en este período.';
+      daysSec.appendChild(v);
+    } else {
+      diasLab.forEach(fecha => {
+        const d = calc.dias[fecha];
+        const pagoDia = d.total * calc.pct / 100;
+        const card = document.createElement('div');
+        card.className = 'emp-dia-card';
+
+        const head = document.createElement('div');
+        head.className = 'emp-dia-head';
+        head.innerHTML = `<span>${formatearFechaCorta(fecha)}</span>` +
+          `<span class="dia-stats">${d.prendas.length} prenda(s) · ${money(d.total)} · Pago ${money(pagoDia)}</span>`;
+        card.appendChild(head);
+
+        const ul = document.createElement('ul');
+        ul.className = 'emp-dia-prendas';
+        d.prendas.forEach(x => {
+          const st = VALID_STATUS.includes(x.prenda.status) ? x.prenda.status : 'asignado';
+          const arreglosTxt = (x.prenda.arreglos || []).filter(a => a.check)
+            .map(a => `${a.nombre} $${nf.format(a.precio)}`).join(', ');
+          const li = document.createElement('li');
+          li.className = 'emp-dia-prenda-row';
+          li.innerHTML = `<div class="emp-dia-prenda-info">` +
+            `<span class="emp-dia-prenda-nombre">${escapeHtml(x.prenda.nombre)}</span>` +
+            `<span class="emp-dia-prenda-sub">#${codigoOrden(x.order.fechaIngreso)} · ${escapeHtml(x.order.cliente || '-')} · ${escapeHtml(arreglosTxt || 'sin arreglos')}</span>` +
+            `</div>` +
+            `<div class="emp-dia-prenda-right">` +
+            `<span class="estado-pill ${st}">${STATUS_LABEL[st]}</span>` +
+            `<span class="emp-pago-dia-val">${money(x.total)}</span>` +
+            `</div>`;
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+        daysSec.appendChild(card);
+      });
+    }
+    body.appendChild(daysSec);
+  }
+
+  /* ---------- LISTENERS EMPLEADOS ---------- */
+  $('#empleados').addEventListener('click', abrirEmpleados);
+  $('#empleados-cerrar').addEventListener('click', cerrarEmpleados);
+  $('#empleados-guardar').addEventListener('click', cerrarEmpleados);
+  $('#modal-empleados').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-empleados') cerrarEmpleados();
+  });
+
+  empRangoTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-rango]');
+    if (!btn) return;
+    empRango = btn.dataset.rango;
+    renderEmpleadosModal();
+  });
+
+  empFecha.addEventListener('change', () => {
+    empleadosFiltroFecha = empFecha.value;
+    renderEmpleadosModal();
+  });
+
+  empMes.addEventListener('change', () => {
+    empleadosFiltroMes = empMes.value;
+    renderEmpleadosModal();
+  });
+
+  empSoloTerm.addEventListener('change', renderEmpleadosModal);
+  empSoloTermPrendas.addEventListener('change', renderEmpleadosModal);
+
+  $('#emp-agregar').addEventListener('click', () => {
+    const nombre = $('#emp-nuevo-nombre').value.trim();
+    if (!nombre) { toast('Ingresá un nombre'); return; }
+    const pct = Math.max(0, Math.min(100, Number($('#emp-nuevo-pct').value) || 40));
+    empleados.push({ id: uid(), nombre, pct, pagos: [] });
+    saveEmpleados();
+    $('#emp-nuevo-nombre').value = '';
+    renderEmpleadosModal();
+    refreshPrendaSelects();
+    toast('Empleado agregado ✓');
+  });
+
+  $('#emp-copiar').addEventListener('click', async () => {
+    const diasSet = getDiasSetRango();
+    const lines = [];
+    lines.push('*Liquidación empleados*');
+    lines.push(empRangoInfo.textContent || '');
+    lines.push('');
+    let total = 0;
+    let hay = false;
+    empleados.forEach(emp => {
+      const calc = computeEmpleado(emp, historial, diasSet);
+      if (calc.prendas.length === 0) return;
+      hay = true;
+      lines.push(`*${emp.nombre || '(sin nombre)'}* (${emp.pct}%)`);
+      lines.push(`  Días: ${calc.diasLaburados.length} · Prendas: ${calc.prendas.length}`);
+      lines.push(`  Facturado: ${money(calc.facturado)}`);
+      lines.push(`  Pago: ${money(calc.pago)}`);
+      lines.push('');
+      total += calc.pago;
+    });
+    if (!hay) { toast('Nada para copiar'); return; }
+    lines.push(`*Total a pagar: ${money(total)}*`);
+    const texto = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast('Copiado ✓');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Copiado ✓');
+    }
+  });
+
+  $('#emp-csv').addEventListener('click', () => {
+    const diasSet = getDiasSetRango();
+    const rows = [['Empleado','%','Facturado','Pago','Prendas','Días']];
+    let total = 0;
+    empleados.forEach(emp => {
+      const calc = computeEmpleado(emp, historial, diasSet);
+      rows.push([
+        emp.nombre || '',
+        emp.pct,
+        calc.facturado,
+        calc.pago,
+        calc.prendas.length,
+        calc.diasLaburados.length
+      ]);
+      total += calc.pago;
+    });
+    rows.push(['TOTAL','','',total,'','']);
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `empleados-${hoyStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('CSV descargado ✓');
+  });
+
+  $('#emp-det-rango-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-rango]');
+    if (!btn) return;
+    empDetRango = btn.dataset.rango;
+    renderEmpDetalle();
+  });
+
+  $('#emp-det-cerrar').addEventListener('click', cerrarDetalleEmpleado);
+  $('#emp-det-cerrar-btn').addEventListener('click', cerrarDetalleEmpleado);
+  $('#modal-emp-detalle').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-emp-detalle') cerrarDetalleEmpleado();
+  });
+
+  /* ---------- RESUMEN / WHATSAPP / COPIAR / IMPRIMIR / NUEVO ---------- */
+  function buildResumenTexto() {
+    const lines = [];
+    const total = getTotalOrder(state);
+    const adelanto = Number(state.adelanto) || 0;
+    const saldo = total - adelanto;
+
+    lines.push('*Arreglos y Precios*');
+    lines.push(`Orden #${codigoOrden(state.fechaIngreso)}`);
+    if (state.titulo) lines.push(`Atendido por: ${state.titulo}`);
+    if (state.cliente) lines.push(`Cliente: ${state.cliente}`);
+    if (state.celular) lines.push(`Celular: ${state.celular}`);
+    if (state.fechaIngreso) lines.push(`Ingreso: ${formatearFecha(state.fechaIngreso)}`);
+    if (state.fechaRetiro) lines.push(`Retiro: ${formatearFecha(state.fechaRetiro)}`);
+    if (state.local) lines.push(`Local: ${state.local}`);
+    lines.push('');
+
+    if (state.prendas.length === 0) {
+      lines.push('(sin prendas)');
+    } else {
+      state.prendas.forEach(p => {
+        lines.push(`*${p.nombre}*`);
+        if (p.nota) lines.push(`  Nota: ${p.nota}`);
+        const arreglosActivos = p.arreglos.filter(a => a.check);
+        if (arreglosActivos.length === 0) {
+          lines.push('  (sin arreglos)');
+        } else {
+          arreglosActivos.forEach(a => {
+            lines.push(`  - ${a.nombre}: ${money(a.precio)}${a.nota ? ' (' + a.nota + ')' : ''}`);
+          });
+          if (arreglosActivos.length > 1) {
+            lines.push(`  Subtotal: ${money(getTotalPrenda(p))}`);
+          }
+        }
+        const emp = empleados.find(e => e.id === p.empleadoId);
+        if (emp) lines.push(`  Asignado: ${emp.nombre}`);
+        lines.push('');
+      });
+    }
+
+    lines.push(`*Total: ${money(total)}*`);
+    if (adelanto > 0) lines.push(`Adelanto: ${money(adelanto)}`);
+    lines.push(`*Saldo: ${money(saldo)}*`);
+    return lines.join('\n');
+  }
+
+  $('#whatsapp').addEventListener('click', () => {
+    const texto = encodeURIComponent(buildResumenTexto());
+    const cel = (state.celular || '').replace(/[^\d]/g, '');
+    const url = cel ? `https://wa.me/${cel}?text=${texto}` : `https://wa.me/?text=${texto}`;
+    window.open(url, '_blank');
+  });
+
+  $('#copiar').addEventListener('click', async () => {
+    const texto = buildResumenTexto();
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast('Copiado ✓');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Copiado ✓');
+    }
+  });
+
+  $('#imprimir').addEventListener('click', () => window.print());
+
+  $('#nuevo').addEventListener('click', () => {
+    if (hasContent(state) && !confirm('¿Crear un trabajo nuevo? El actual quedará en el historial.')) return;
+    save();
+    crearNuevoEstado();
+    persist();
+    toast('Nuevo trabajo');
+  });
+
+  /* ---------- SERVICE WORKER (PWA) ---------- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => {
+        console.warn('SW no registrado:', err);
+      });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
